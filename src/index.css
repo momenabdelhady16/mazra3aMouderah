@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Cairo";
+  src: url("/fonts/cairo-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "Cairo";
+  src: url("/fonts/cairo-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --color-page: #f3f2e8;
+  --color-surface: #e8ecdf;
+  --color-surface2: #dce5d4;
+  --color-surface3: #d4e2c7;
+  --color-surface-raised: #fbfbf6;
+  --color-surface-clean: #ffffff;
+  --color-surface-hover: #f1f4eb;
+  --color-skeleton: #e7eae1;
+  --color-ink: #26342b;
+  --color-muted: #68756a;
+  --color-line: #dce1d5;
+  --color-green: #6a8a5b;
+  --color-greenDeep: #254936;
+  --color-green-active: #41664b;
+  --color-mint-hover: #dce8d1;
+  --color-honey: #b98252;
+  --color-honeySoft: #f3f2e8;
+  --color-danger: #a8493d;
+  --color-dangerSoft: #f7e4df;
+  --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
+}
+
+@custom-variant desktop-pointer (@media (min-width: 1024px) and (pointer: fine));
+@custom-variant reduce-transparency (@media (prefers-reduced-transparency: reduce));
+
+@layer base {
+  :root {
+    @apply font-sans text-ink bg-page antialiased;
+  }
+
+  *,
+  *::before,
+  *::after {
+    @apply box-border;
+  }
+
+  html {
+    @apply min-w-[320px] min-h-full scroll-smooth;
+  }
+
+  body {
+    @apply min-w-[320px] min-h-screen m-0 bg-page text-[15px] leading-[1.55];
+  }
+
+  button,
+  input,
+  select {
+    @apply font-[inherit];
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-wait;
+  }
+
+  ::selection {
+    @apply bg-[#b7d69c] text-[#173d32];
+  }
+
+  :focus-visible {
+    @apply outline-[3px] outline-[#4e8064] outline-offset-[3px];
+  }
+
+  input::placeholder {
+    @apply text-[#6e7d71] opacity-100;
+  }
+
+  input,
+  select {
+    @apply accent-[#4e8064];
+  }
+
+  @media (max-width: 700px) {
+    body {
+      @apply text-[14px];
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      @apply scroll-auto animate-none transition-none;
+    }
+  }
+}

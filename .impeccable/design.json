@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T08:26:04.125Z",
+  "title": "Design System: Farm Manager's Inventory",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Deep Field Green",
+        "canonical": "#173D32",
+        "tonalRamp": [
+          "#07140F",
+          "#0B2019",
+          "#102B21",
+          "#173D32",
+          "#426052",
+          "#718778",
+          "#A8B8AA",
+          "#E2E8E1"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Irrigated Green",
+        "canonical": "#4E8064",
+        "tonalRamp": [
+          "#10271A",
+          "#1C3A28",
+          "#2F5B3F",
+          "#4E8064",
+          "#73977D",
+          "#9CB6A1",
+          "#C6D7C9",
+          "#EBF1EC"
+        ]
+      },
+      "tertiary": {
+        "role": "tertiary",
+        "displayName": "Survey Mint",
+        "canonical": "#B7D69C",
+        "tonalRamp": [
+          "#26351B",
+          "#435B31",
+          "#69864D",
+          "#8FAF6D",
+          "#B7D69C",
+          "#C9E1B4",
+          "#DCEBCF",
+          "#F1F7EA"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Field Mist",
+        "canonical": "#F2F5EE",
+        "tonalRamp": [
+          "#252A24",
+          "#454B43",
+          "#666D63",
+          "#858D82",
+          "#A5ADA1",
+          "#C2C9BF",
+          "#DCE1D9",
+          "#F2F5EE"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Page Sage",
+        "canonical": "#E8EEE7",
+        "tonalRamp": [
+          "#202820",
+          "#3C463C",
+          "#5A655A",
+          "#778377",
+          "#96A195",
+          "#B6BFB5",
+          "#D0D8CF",
+          "#E8EEE7"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Soft Surface",
+        "canonical": "#F8FAF7",
+        "tonalRamp": [
+          "#252A26",
+          "#464C47",
+          "#676E68",
+          "#898F8A",
+          "#AAB0AB",
+          "#C9CEC9",
+          "#E2E6E2",
+          "#F8FAF7"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Inventory Ink",
+        "canonical": "#26372F",
+        "tonalRamp": [
+          "#0B100D",
+          "#15211B",
+          "#1F3028",
+          "#26372F",
+          "#506056",
+          "#7B877F",
+          "#ABB3AD",
+          "#E4E7E5"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Leaf",
+        "canonical": "#627267",
+        "tonalRamp": [
+          "#171C18",
+          "#2A342D",
+          "#414E45",
+          "#627267",
+          "#859188",
+          "#AAB3AC",
+          "#CED4D0",
+          "#EEF0EE"
+        ]
+      },
+      "divider": {
+        "role": "neutral",
+        "displayName": "Divider Green",
+        "canonical": "#D5DFD5",
+        "tonalRamp": [
+          "#202820",
+          "#3C463C",
+          "#5A655A",
+          "#778377",
+          "#96A195",
+          "#B6BFB5",
+          "#D0D8CF",
+          "#D5DFD5"
+        ]
+      },
+      "honey": {
+        "role": "tertiary",
+        "displayName": "Harvest Honey",
+        "canonical": "#C38A38",
+        "tonalRamp": [
+          "#2B1B09",
+          "#4A2D11",
+          "#754916",
+          "#A26822",
+          "#C38A38",
+          "#D2A45F",
+          "#E3C292",
+          "#F5EAD7"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Error Red",
+        "canonical": "#A8493D",
+        "tonalRamp": [
+          "#260B08",
+          "#43140F",
+          "#67221B",
+          "#87352D",
+          "#A8493D",
+          "#C2766D",
+          "#DFA9A3",
+          "#F4E3E1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Main farm headline over photography."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Inventory section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog titles and prominent labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface copy and category names."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, metadata, and compact actions."
+      }
+    },
+    "shadows": [
+      {
+        "name": "workspace-frame",
+        "value": "0 18px 54px #18392a16",
+        "purpose": "Separates the application shell from the page background."
+      },
+      {
+        "name": "signin-panel",
+        "value": "0 22px 64px #0b261e33",
+        "purpose": "Lifts the complete login composition."
+      },
+      {
+        "name": "item-dialog",
+        "value": "0 22px 70px #0a1f193b",
+        "purpose": "Separates item entry from the dimmed workspace."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-state",
+        "value": "150ms ease",
+        "purpose": "Button hover, focus, and active feedback."
+      },
+      {
+        "name": "category-hover",
+        "value": "140ms ease",
+        "purpose": "Subtle category row surface response."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Turns transitions and animations off for users who request reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "980px"
+      },
+      {
+        "name": "mobile",
+        "value": "700px"
+      },
+      {
+        "name": "compact",
+        "value": "390px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Deep green action used for the main save and sign-in actions.",
+      "html": "<button class=\"ds-button\">Save item</button>",
+      "css": ".ds-button{display:inline-flex;min-height:42px;align-items:center;justify-content:center;border:1px solid transparent;border-radius:10px;background:#173D32;padding:8px 15px;color:#fff;font:700 13px/1.35 Cairo,ui-sans-serif,system-ui,sans-serif;transition:background-color 150ms ease,transform 150ms ease}.ds-button:hover{background:#4E8064}.ds-button:focus-visible{outline:3px solid #4E8064;outline-offset:3px}.ds-button:active{transform:scale(.98)}"
+    },
+    {
+      "name": "Hero Search",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Search field placed in the translucent toolbar over the farm photograph.",
+      "html": "<input class=\"ds-search\" type=\"search\" placeholder=\"Search inventory\" aria-label=\"Search inventory\">",
+      "css": ".ds-search{width:100%;min-height:44px;border:1px solid #ffffff54;border-radius:9px;background:#ffffff17;padding:8px 13px;color:#fff;font:400 14px/1.5 Cairo,ui-sans-serif,system-ui,sans-serif}.ds-search::placeholder{color:#e2e9df;opacity:1}.ds-search:focus-visible{outline:2px solid #B7D69C;outline-offset:2px}"
+    },
+    {
+      "name": "Category Row",
+      "kind": "custom",
+      "refersTo": "category-row",
+      "description": "Flat inventory row pairing a category name with its aligned live count.",
+      "html": "<div class=\"ds-category\"><strong>Seeds</strong><span><b>24</b> items</span></div>",
+      "css": ".ds-category{display:flex;min-height:66px;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid #D5DFD5;background:#FBFCFA;padding:11px 16px;color:#26372F;font:400 15px/1.55 Cairo,ui-sans-serif,system-ui,sans-serif;transition:background-color 140ms ease}.ds-category:hover{background:#F1F6ED}.ds-category>strong{font-weight:700}.ds-category>span{display:flex;align-items:baseline;gap:6px;color:#627267;font-size:11px}.ds-category b{color:#4E8064;font-size:19px;font-variant-numeric:tabular-nums;font-weight:800}"
+    },
+    {
+      "name": "Workspace Rail",
+      "kind": "nav",
+      "description": "Deep green navigation anchor with a distinct active destination.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Workspace\"><span class=\"ds-active\">Inventory</span></nav>",
+      "css": ".ds-rail{display:flex;min-height:100px;flex-direction:column;align-items:center;gap:26px;background:#173D32;padding:22px 10px;color:#fff;font:700 12px/1.4 Cairo,ui-sans-serif,system-ui,sans-serif}.ds-active{display:grid;min-height:60px;min-width:58px;place-items:center;border-radius:13px;background:#315D48;color:#F4F8EF}.ds-active:focus-visible{outline:3px solid #B7D69C;outline-offset:3px}@media(max-width:700px){.ds-rail{min-height:58px;flex-direction:row;justify-content:space-between;padding:8px 14px}.ds-active{min-height:44px;min-width:100px}}"
+    },
+    {
+      "name": "Photo Badge",
+      "kind": "chip",
+      "description": "Short inventory context is labeled over the farm photograph.",
+      "html": "<span class=\"ds-badge\">6 categories</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;border:1px solid #ffffff82;border-radius:999px;background:#173d3270;padding:6px 12px;color:#fff;font:400 11px/1.4 Cairo,ui-sans-serif,system-ui,sans-serif;backdrop-filter:blur(12px)}.ds-badge:focus-visible{outline:3px solid #B7D69C;outline-offset:2px}"
+    },
+    {
+      "name": "Form Field",
+      "kind": "input",
+      "description": "Solid white field with a green focus border for reliable contrast.",
+      "html": "<label class=\"ds-field\"><span>Item name</span><input type=\"text\" placeholder=\"Example: Tomato\"></label>",
+      "css": ".ds-field{display:grid;gap:5px;color:#26372F;font:700 12px/1.5 Cairo,ui-sans-serif,system-ui,sans-serif}.ds-field input{width:100%;min-height:46px;border:1px solid #D5DFD5;border-radius:8px;background:#fff;padding:9px 12px;color:#26372F;font:400 14px/1.5 Cairo,ui-sans-serif,system-ui,sans-serif}.ds-field input:focus{border-color:#4E8064;outline:2px solid #4E806426;outline-offset:1px}.ds-field input::placeholder{color:#6e7d71;opacity:1}"
+    },
+    {
+      "name": "Surface Panel",
+      "kind": "card",
+      "description": "Opaque soft surface for inventory content and dialog panels.",
+      "html": "<section class=\"ds-panel\"><h2>Inventory</h2><p>Browse farm supplies by category.</p></section>",
+      "css": ".ds-panel{border:1px solid #D5DFD5;border-radius:16px;background:#F8FAF7;padding:20px;color:#26372F;font:400 14px/1.6 Cairo,ui-sans-serif,system-ui,sans-serif}.ds-panel h2{margin:0 0 8px;color:#173D32;font-size:20px;font-weight:800}.ds-panel p{margin:0;color:#627267}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field Atlas",
+    "overview": "The farm photograph identifies the workspace; a calm, precise inventory surface makes its contents easy to find. Deep field green anchors navigation and actions, while mist-toned panels keep Arabic and English labels legible. Translucent controls belong over photography, where they preserve the field as context and maintain contrast.\n\nThe system supports a farm manager moving between six stock categories, live counts, search, and item entry. Arabic and English share one component system; direction follows the selected language while data order and meaning stay stable. Cairo is used throughout for clear Arabic forms and a coherent Latin companion.",
+    "keyCharacteristics": [
+      "Real farm photography carries product identity.",
+      "A deep green rail and clear, divided category rows organize the inventory.",
+      "Glass is reserved for controls placed over imagery.",
+      "Responsive layouts retain readable counts and comfortable touch targets."
+    ],
+    "rules": [
+      {
+        "name": "The Photo Glass Rule",
+        "body": "Use translucent blur only for readable controls over farm imagery; keep ordinary content surfaces opaque.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shared Script Rule",
+        "body": "Use Cairo for Arabic and English UI so switching direction does not change the typographic voice.",
+        "section": "typography"
+      },
+      {
+        "name": "The Contextual Glass Rule",
+        "body": "Blur belongs to image overlays and modal scrims; keep category rows and form fields solid for reliable contrast.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep farm photography paired with a dark enough overlay for readable white copy.",
+      "Do preserve six category names, live counts, and search across Arabic and English.",
+      "Do use tabular numerals for counts and keep their alignment stable.",
+      "Do keep translucent blur to image overlays and modal scrims.",
+      "Do respect reduced-motion preferences and retain a visible keyboard focus state."
+    ],
+    "donts": [
+      "Don't add field-health, yield, soil, or weather measurements; they are outside this inventory product.",
+      "Don't turn category rows into a repeated stack of rounded cards.",
+      "Don't add decorative gradients or illustrations over the farm image.",
+      "Don't use honey as a second primary color.",
+      "Don't reverse category data meaning when switching between RTL and LTR."
+    ]
+  }
+}

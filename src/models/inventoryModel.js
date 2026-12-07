@@ -39,7 +39,7 @@ export const inventoryCategorySchemas = [
     collectionName: "النوع",
     identityFields: ["type", "model"],
     groupField: "type",
-    allowedUnits: ["piece"]
+    allowedUnits: ["eq"]
   },
   {
     id: "agricultural_supplies",

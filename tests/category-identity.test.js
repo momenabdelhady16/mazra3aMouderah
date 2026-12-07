@@ -27,6 +27,11 @@ const EXPECTED_IDENTITY_FIELDS = {
   agricultural_supplies: ["type", "property"],
 };
 
+const EXPECTED_ONLY_UNITS = {
+  equipment: ["eq"],
+  agricultural_supplies: ["piece"],
+};
+
 for (const category of EXPECTED_CATEGORIES) {
   test(`category identity: ${category}`, () => {
     assert.deepEqual(CATEGORIES, EXPECTED_CATEGORIES);
@@ -40,5 +45,12 @@ for (const category of EXPECTED_CATEGORIES) {
     const schema = inventoryCategorySchemas.find((entry) => entry.id === category);
     assert.ok(schema, `missing schema for ${category}`);
     assert.deepEqual(schema.identityFields, expectedFields);
+
+    const expectedUnits = EXPECTED_ONLY_UNITS[category];
+    if (expectedUnits) {
+      assert.deepEqual(schema.allowedUnits, expectedUnits);
+      assert.deepEqual(CATEGORY_CONFIG[category].allowedUnits, expectedUnits);
+      assert.deepEqual(inventoryCategoryConfig[category].allowedUnits, expectedUnits);
+    }
   });
 }

@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Inventory data model:
+    // /inventoryItems/{categoryId} stores one category definition.
+    // /inventoryItems/{categoryId}/{detailCollection}/{itemId} stores rows with
+    // id, name, categoryId, type, quantity, unit, cost, ownerUid, createdAt,
+    // and updatedAt. Item ownership is immutable and scoped to the signed-in
+    // root account; timestamps are server generated.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isRootAccount() {
+      return isAuthenticated()
+        && request.auth.token.email == 'root@moderah.org';
+    }
+
+    function isOwner(ownerUid) {
+      return isAuthenticated() && ownerUid == request.auth.uid;
+    }
+
+    function uidUnchanged(data) {
+      return 'ownerUid' in data && isOwner(data.ownerUid);
+    }
+
+    function uidNotModified() {
+      return request.resource.data.ownerUid == resource.data.ownerUid
+        && isOwner(resource.data.ownerUid);
+    }
+
+    function isCategoryId(categoryId) {
+      return categoryId in [
+        'seeds', 'seedlings', 'equipment', 'irrigation', 'pesticides', 'fertilizers'
+      ];
+    }
+
+    function isRowsCollection(categoryId, collectionName) {
+      return (categoryId == 'seeds' && collectionName == 'سلالة')
+        || (categoryId in ['seedlings', 'equipment', 'irrigation'] && collectionName == 'النوع')
+        || (categoryId in ['pesticides', 'fertilizers'] && collectionName == 'المادة الفعالة');
+    }
+
+    function validUnit(categoryId, unit) {
+      return (categoryId == 'seeds' && unit == 'كيلو')
+        || (categoryId == 'seedlings' && unit == 'شتلة')
+        || (categoryId == 'equipment' && unit == 'قطعة')
+        || (categoryId == 'irrigation' && unit in ['قطعة', 'متر'])
+        || (categoryId in ['pesticides', 'fertilizers'] && unit in ['كيلو', 'لتر']);
+    }
+
+    function isNormalizedText(value, maxLength) {
+      return value is string
+        && value.size() > 0
+        && value.size() <= maxLength
+        && value.matches('^\\S(?:.*\\S)?$')
+        && !value.matches('.*\\s{2,}.*')
+        && !value.matches('.*__.*');
+    }
+
+    function isValidInventoryRow(data, categoryId, collectionName, rowId) {
+      return isCategoryId(categoryId)
+        && isRowsCollection(categoryId, collectionName)
+        && data.keys().hasOnly([
+          'id', 'name', 'categoryId', 'type', 'quantity', 'unit', 'cost',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'name', 'categoryId', 'type', 'quantity', 'unit', 'cost',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.id == rowId
+        && isNormalizedText(data.name, 120)
+        && isNormalizedText(data.type, 120)
+        && rowId == data.name + '__' + data.type
+        && data.categoryId == categoryId
+        && data.quantity is number && data.quantity >= 0
+        && validUnit(categoryId, data.unit)
+        && data.cost is number && data.cost >= 0
+        && data.ownerUid is string && uidUnchanged(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Each of the six fixed documents is a category parent document.
+    match /inventoryItems/{categoryId} {
+      allow get: if isRootAccount() && isCategoryId(categoryId);
+
+      // Each category has a subcollection named for its distinguishing field.
+      // Each row document ID is the normalized name + "__" + normalized type.
+      match /{collectionName}/{rowId} {
+        allow get: if isRootAccount()
+          && isRowsCollection(categoryId, collectionName)
+          && (resource == null || isOwner(resource.data.ownerUid));
+
+        allow list: if isRootAccount()
+          && isRowsCollection(categoryId, collectionName)
+          && isOwner(resource.data.ownerUid);
+
+        allow create: if isRootAccount()
+          && isValidInventoryRow(request.resource.data, categoryId, collectionName, rowId)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isRootAccount()
+          && uidNotModified()
+          && isValidInventoryRow(request.resource.data, categoryId, collectionName, rowId)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isRootAccount()
+          && isRowsCollection(categoryId, collectionName)
+          && resource.data.ownerUid == request.auth.uid;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

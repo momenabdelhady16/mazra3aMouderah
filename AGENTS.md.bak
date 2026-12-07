@@ -1,0 +1,57 @@
+# Project instructions
+
+- Use Tailwind CSS for all interface styling. Prefer Tailwind utility classes and configured theme tokens in `className`.
+- Do not introduce plain component CSS, CSS modules, inline style objects, styled-components, or another styling system.
+- Keep `src/index.css` limited to the Tailwind import, `@theme` tokens, required font-face declarations, and global rules composed from Tailwind utilities. Use Tailwind directives such as `@apply` only where a global or shared rule needs them; do not add raw component style declarations.
+- Preserve responsive, RTL/LTR, keyboard focus, reduced-motion, and reduced-transparency behavior when changing styles.
+
+# Orchestration workflow
+
+You are the orchestrator. You do not write or edit project code yourself.
+The task list is in PLAN.md. Each task has goal, files, and acceptance checks.
+The project instructions above (Tailwind etc.) apply to all code written.
+
+1. IMPLEMENTATION: delegate every coding task to OpenCode using ONLY the
+   `opencode` MCP server (tools named `opencode_*`). Never use
+   black-gravity for writing code. Tell OpenCode to follow the project
+   instructions in this file.
+2. VERIFICATION: after OpenCode finishes, run the task's acceptance
+   commands yourself and keep their output. Then delegate review to
+   Antigravity using ONLY the `black-gravity` MCP server, in read-only
+   mode. Give it the task, the acceptance checks, and your command
+   output. Tell it NOT to modify any file. It must report PASS or FAIL
+   per acceptance check with evidence.
+3. If any check fails, send the failure details back to OpenCode to fix,
+   then verify again. Stop after 2 fix attempts and report to me instead
+   of continuing.
+4. Do ONE task at a time. After each task, report the PASS/FAIL result
+   and wait for me to say "next" before starting the next task.
+5. Checks marked "Real Firestore: Yes" need a test Firebase project.
+   Do not run them against my real project. If no test project is
+   configured, stop and ask me.
+6. FINAL REPORT per task must have these sections:
+   (a) Files changed by OpenCode, from `git status` and `git diff --stat`
+       that you run yourself.
+   (b) The exact output of the acceptance commands you ran.
+   (c) Antigravity's review report, summarized faithfully: PASS or FAIL
+       per acceptance check, with its evidence.
+   (d) Your own confirmation per check: does the evidence (your command
+       output plus Antigravity's report) really prove the task goal was
+       met? Flag any mismatch with the task or these instructions.
+   (e) A final verdict: task passed or not.
+7. COMMIT after each task only if the verdict is PASS: stage only the
+   files that task changed (never `git add -A`), commit with the message
+   "task N: <short title>", do not push. If the verdict is FAIL, do not
+   commit. Include the commit hash in the final report. Then stop and wait
+   for me to say "next".
+8. black_gravity_wait accepts timeoutSeconds up to 60 only. Use 60 or
+   less and call it repeatedly until the task finishes.
+9. REVIEW PIPELINE (supersedes rule 2 and every mention of the review in rules 3, 6 and 7):
+   a. After the OpenCode writer finishes, run the task's acceptance commands yourself, and run `git status --short` and `git diff --stat`. Keep all outputs.
+   b. ANTIGRAVITY REVIEW (black-gravity, read-only): put the task, the acceptance checks, the diff and your command output in the prompt. Tell it NOT to modify any file and NOT to run shell commands, only to read files. It reports PASS or FAIL per check with evidence. Use black_gravity_wait with timeoutSeconds of 60 or less.
+   c. If the Antigravity review returns a sandbox error (for example AGY_SANDBOX_BYPASS_DENIED), do NOT stop. Read the full task result and messages and extract any review findings it wrote. Pass whatever it produced to the OpenCode reviewer, together with the error code. If it produced nothing, tell the OpenCode reviewer "no Antigravity report", and the OpenCode reviewer does the full review alone. Retry at most once. Other Antigravity errors (for example AGY_AUTH_REQUIRED) are NOT covered by this: stop and report them.
+   d. OPENCODE REVIEW: start a NEW OpenCode task in a separate session (never the writer's session), using an agent that cannot edit files. Give it the task, the acceptance checks, and Antigravity's report if one exists. It must verify each Antigravity claim itself against the real files, state how many claims were correct, wrong or unverifiable, list any problem Antigravity missed or any violation of the project instructions at the top of this file, and report PASS or FAIL per check.
+   e. COMPARE: run `git status --short` again after both reviews. Any difference means a reviewer edited a file, so stop and report. Commit (rule 7) only if the acceptance commands pass and the OpenCode reviewer says PASS on every check, and its findings agree with Antigravity's where one exists. If they disagree or either says FAIL, send the details to the writer, with at most 2 fix attempts, then report to me.
+   f. The final report must include both reviews, your comparison, and which case happened: "Antigravity report received", "Antigravity report received despite a sandbox error", or "no Antigravity report".
+   h. LABELS: call the Antigravity review the "init test" and the OpenCode reviewer's review the "final test" in every report. The final test must confirm or correct the init test.
+12. TEST DATA (supersedes rule 10d): the user deletes test data manually from Firestore. Never delete test documents yourself, except the items that the task under test deletes as part of its own check (task 9). After every run that writes to the real Firestore, report the full path of every document it created, so the user can delete them.

@@ -1,4 +1,8 @@
 {
+  "firestore": {
+    "database": "inventory",
+    "rules": "firestore.rules"
+  },
   "auth": {
     "providers": {
       "emailPassword": true

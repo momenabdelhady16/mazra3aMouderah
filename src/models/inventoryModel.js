@@ -1,54 +1,96 @@
 export const inventoryCategorySchemas = [
   {
     id: "seeds",
+    title: "تقاوي",
+    titleEn: "Seeds",
     collectionName: "سلالة",
+    detailLabel: "السلالة",
+    detailLabelEn: "Variety",
     identityFields: ["type", "strain"],
     groupField: "type",
     allowedUnits: ["kg"]
   },
   {
     id: "seedlings",
+    title: "شتلات",
+    titleEn: "Seedlings",
     collectionName: "النوع",
+    detailLabel: "النوع",
+    detailLabelEn: "Type",
     identityFields: ["type", "strain"],
     groupField: "type",
     allowedUnits: ["seedling"]
   },
   {
     id: "medicines",
+    title: "أدوية",
+    titleEn: "Medicines",
     collectionName: "المادة الفعالة",
+    detailLabel: "المادة الفعالة",
+    detailLabelEn: "Active ingredient",
     identityFields: ["tradeName", "activeIngredient", "concentration"],
     groupField: "activeIngredient",
     allowedUnits: ["g", "pack", "l"]
   },
   {
     id: "pesticides",
+    title: "مبيدات",
+    titleEn: "Pesticides",
     collectionName: "المادة الفعالة",
+    detailLabel: "المادة الفعالة",
+    detailLabelEn: "Active ingredient",
     identityFields: ["specialty", "activeIngredient"],
     groupField: "specialty",
     allowedUnits: ["kg", "l"]
   },
   {
     id: "fertilizers",
+    title: "أسمدة",
+    titleEn: "Fertilizers",
     collectionName: "المادة الفعالة",
+    detailLabel: "المادة الفعالة",
+    detailLabelEn: "Active ingredient",
     identityFields: ["specialty", "activeIngredient"],
     groupField: "specialty",
     allowedUnits: ["kg", "l"]
   },
   {
     id: "equipment",
+    title: "معدات",
+    titleEn: "Equipment",
     collectionName: "النوع",
+    detailLabel: "النوع",
+    detailLabelEn: "Type",
     identityFields: ["type", "model"],
     groupField: "type",
     allowedUnits: ["eq"]
   },
   {
     id: "agricultural_supplies",
+    title: "مستلزمات زراعية",
+    titleEn: "Agricultural supplies",
     collectionName: "النوع",
+    detailLabel: "النوع",
+    detailLabelEn: "Type",
     identityFields: ["type", "property"],
     groupField: "type",
     allowedUnits: ["piece"]
   }
 ];
+
+export const inventoryCategoryTypes = inventoryCategorySchemas.map(
+  ({ id, title, titleEn, detailLabel, detailLabelEn, allowedUnits }) => ({
+    id,
+    title,
+    titleEn,
+    details: {
+      detailLabel,
+      detailLabelEn,
+      unitOptions: [...allowedUnits]
+    },
+    count: 0
+  })
+);
 
 export const inventoryCategoryIds = inventoryCategorySchemas.map(({ id }) => id);
 
@@ -82,7 +124,15 @@ export function mapInventoryTypeDocument(id, data) {
 }
 
 export function mapInventoryItemDocument(id, data) {
-  return { ...data, id };
+  const item = data ?? {};
+  return {
+    ...item,
+    id,
+    minimumQuantity: Number.isFinite(item.minimumQuantity) ? item.minimumQuantity : 0,
+    previousDates: Array.isArray(item.previousDates) ? item.previousDates : [],
+    lastOp: item.lastOp ?? null,
+    lastEventId: item.lastEventId ?? null
+  };
 }
 
 export function isInventoryItemOwnedBy(item, ownerUid) {

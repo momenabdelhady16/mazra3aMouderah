@@ -49,7 +49,7 @@ export function useInventoryController(user) {
 
     const [typesResult, itemsResult] = await Promise.allSettled([
       listInventoryTypes(),
-      listInventoryItems(user.uid)
+      listInventoryItems()
     ]);
     if (requestId !== loadSequence.current) return;
 

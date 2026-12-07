@@ -21,8 +21,8 @@ import {
   inventoryCategoryConfig,
   inventoryCategoryIds,
   inventoryCategorySchemas,
+  inventoryCategoryTypes,
   mapInventoryItemDocument,
-  mapInventoryTypeDocument,
 } from "../models/inventoryModel.js";
 import { auth, db } from "./firebaseConfig.js";
 
@@ -44,27 +44,22 @@ function requireUid(uid) {
 
 /** Load the fixed category definitions used by the inventory screens. */
 export async function listInventoryTypes() {
-  requireCurrentUid();
-  const categoryDocs = await Promise.all(
-    inventoryCategorySchemas.map(({ id }) => getDoc(doc(db, UI_ITEMS_COLLECTION, id)))
-  );
-
-  return categoryDocs
-    .map((snapshot) => snapshot.exists()
-      ? mapInventoryTypeDocument(snapshot.id, snapshot.data())
-      : null)
-    .filter(Boolean);
+  return inventoryCategoryTypes.map((type) => ({
+    ...type,
+    details: {
+      ...type.details,
+      unitOptions: [...type.details.unitOptions],
+    },
+  }));
 }
 
-/** Load the signed-in user's rows from each fixed category subcollection. */
-export async function listInventoryItems(uid) {
-  const ownerUid = requireUid(uid);
-  const itemLists = await Promise.all(inventoryCategorySchemas.map(async ({ id }) => {
-    const rows = collection(db, UI_ITEMS_COLLECTION, id, getInventorySubcollectionName(id));
-    const snapshot = await getDocs(query(rows, where("ownerUid", "==", ownerUid)));
+/** Load every row from each direct category collection. */
+export async function listInventoryItems() {
+  const itemLists = await Promise.all(inventoryCategorySchemas.map(async ({ id: category }) => {
+    const snapshot = await getDocs(collection(db, category));
     return snapshot.docs.map((itemDoc) => ({
       ...mapInventoryItemDocument(itemDoc.id, itemDoc.data()),
-      categoryId: id,
+      categoryId: category,
     }));
   }));
 

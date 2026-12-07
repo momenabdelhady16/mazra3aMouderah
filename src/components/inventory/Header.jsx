@@ -7,7 +7,7 @@ export default function Header({ user, language, onLanguageChange, onSignOut }) 
   return (
     <header className="border-b border-line bg-surface-raised">
       <div className="mx-auto flex min-h-[82px] w-full max-w-[1380px] items-center justify-between gap-5 px-[clamp(16px,_4vw,_54px)] max-[700px]:min-h-[68px] max-[700px]:gap-3 max-[700px]:px-4">
-        <a href="#inventory" className="flex min-w-0 items-center gap-3.5 rounded-lg text-greenDeep no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green" aria-label={isArabic ? "مخزن مزرعة المديرة، الصفحة الرئيسية" : "Farm Manager's Inventory, home"}>
+        <a href="#categories" className="flex min-w-0 items-center gap-3.5 rounded-lg text-greenDeep no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green" aria-label={isArabic ? "مخزن مزرعة المديرة، الصفحة الرئيسية" : "Farm Manager's Inventory, home"}>
           <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-[13px] bg-white p-1 shadow-[0_3px_12px_#25493612] max-[700px]:h-10 max-[700px]:w-10 max-[700px]:rounded-[11px]">
             <img src={isArabic ? "/al-moudira-logo-ar.webp" : "/al-moudira-logo-en.webp"} alt="" className="h-full w-full object-contain" />
           </span>

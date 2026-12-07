@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { observeAuthState, signInWithUsername, signOutUser } from "../firebase/authService";
+import { observeAuthState, signInWithUsername, signOutUser } from "../services/authService";
 export function useAuthController() {
   const [user, setUser] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);

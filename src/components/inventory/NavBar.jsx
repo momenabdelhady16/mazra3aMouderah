@@ -1,7 +1,7 @@
 import { ListIcon, PlusIcon, SearchIcon } from "../shared/Icons";
 
 /** Search and inventory actions, grouped in an opaque, high-contrast control surface. */
-export default function NavBar({ language, onAddClick, searchTerm, onSearchChange, onViewAllClick }) {
+export default function NavBar({ language, onAddClick, canAddItem, searchTerm, onSearchChange, onViewAllClick }) {
   const isArabic = language === "ar";
 
   return (
@@ -19,14 +19,14 @@ export default function NavBar({ language, onAddClick, searchTerm, onSearchChang
         />
       </div>
       <div className="flex gap-2 max-[700px]:grid max-[700px]:grid-cols-[1fr_1fr]">
-        <button type="button" onClick={onAddClick} className="inline-flex min-h-[46px] min-w-[142px] items-center justify-center gap-2 rounded-[10px] bg-greenDeep px-4 text-[13px] font-bold text-white transition-colors hover:bg-green-active active:scale-[.98] max-[700px]:min-h-[44px] max-[700px]:min-w-0 max-[700px]:px-2.5 max-[700px]:text-[12px]">
+        <button type="button" onClick={onAddClick} disabled={!canAddItem} className="inline-flex min-h-[46px] min-w-[142px] items-center justify-center gap-2 rounded-[10px] bg-greenDeep px-4 text-[13px] font-bold text-white transition-colors hover:bg-green-active active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green disabled:cursor-not-allowed disabled:opacity-50 max-[700px]:min-h-[44px] max-[700px]:min-w-0 max-[700px]:px-2.5 max-[700px]:text-[12px]">
           <PlusIcon className="h-4 w-4 shrink-0" />
           {isArabic ? "إضافة صنف" : "Add item"}
         </button>
-        <button type="button" onClick={onViewAllClick} className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-[13px] font-bold text-greenDeep transition-colors hover:bg-surface2 active:scale-[.98] max-[700px]:min-h-[44px] max-[700px]:px-2.5 max-[700px]:text-[12px]">
+        <a href="#categories" onClick={onViewAllClick} className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-[13px] font-bold text-greenDeep no-underline transition-colors hover:bg-surface2 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green max-[700px]:min-h-[44px] max-[700px]:px-2.5 max-[700px]:text-[12px]">
           <ListIcon className="h-4 w-4 shrink-0" />
           {isArabic ? "عرض كل الفئات" : "Show all categories"}
-        </button>
+        </a>
       </div>
     </nav>
   );

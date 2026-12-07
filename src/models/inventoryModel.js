@@ -194,6 +194,37 @@ export function validateNewItemInput(category, input = {}) {
   return { category: categoryId, identity, unit, quantity, cost, minimumQuantity };
 }
 
+const EDITABLE_ITEM_FIELDS = ["cost", "minimumQuantity", "unit"];
+
+export function validateEditItemInput(category, input = {}) {
+  const categoryId = typeof category === "string" ? category : category?.id;
+  const config = inventoryCategoryConfig[categoryId];
+  if (!config) throw new InventoryModelError("inventory/type-not-found");
+
+  const field = input?.field;
+  if (!EDITABLE_ITEM_FIELDS.includes(field)) {
+    throw new InventoryModelError("inventory/field-not-editable");
+  }
+
+  const value = input?.value;
+  if (field === "unit") {
+    if (typeof value !== "string" || !config.allowedUnits.includes(value)) {
+      throw new InventoryModelError("inventory/unit-not-allowed");
+    }
+    return { category: categoryId, field, value };
+  }
+
+  const code = field === "cost"
+    ? "inventory/invalid-cost"
+    : "inventory/invalid-minimum-quantity";
+
+  return {
+    category: categoryId,
+    field,
+    value: requireNewItemNumber(value, code)
+  };
+}
+
 function normalizeText(value) {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }

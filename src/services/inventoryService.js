@@ -20,6 +20,7 @@ import {
   inventoryCategorySchemas,
   inventoryCategoryTypes,
   mapInventoryItemDocument,
+  validateEditItemInput,
   validateNewItemInput,
 } from "../models/inventoryModel.js";
 import { buildDeleteEventId, buildHistoryEvent } from "../models/inventoryHistoryModel.js";
@@ -223,6 +224,62 @@ export async function dispenseItem({ category, itemId, quantityToDispense }) {
       updatedAt: serverTimestamp(),
       previousDates: [...item.previousDates, item.updatedAt],
       lastOp: "dispense",
+      lastEventId: eventRef.id,
+    });
+
+    transaction.set(eventRef, event);
+  });
+}
+
+/** Change exactly one editable field and record the correction. */
+export async function editItemField({ category, itemId, field, value }) {
+  getCategoryConfig(category);
+  assertValidItemId(itemId);
+  const validated = validateEditItemInput(category, { field, value });
+
+  const uid = requireCurrentUid();
+  const actorName = resolveActorName();
+  const eventRef = newEventRef(category);
+  const itemRef = doc(db, category, itemId);
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(itemRef);
+    if (!snapshot.exists()) {
+      fail("inventory/item-not-found", { itemId });
+    }
+
+    const item = snapshot.data();
+    assertMigratedItem(item, itemId);
+
+    const oldValue = item[validated.field];
+    if (oldValue === validated.value) {
+      fail("inventory/no-change", { itemId, field: validated.field });
+    }
+
+    if (validated.field === "unit" && item.quantity !== 0) {
+      fail("inventory/unit-change-requires-zero-balance", {
+        itemId,
+        currentBalance: item.quantity,
+      });
+    }
+
+    const event = buildHistoryEvent({
+      type: "edit",
+      category,
+      itemId,
+      actorUid: uid,
+      actorName,
+      occurredAt: serverTimestamp(),
+      field: validated.field,
+      oldValue,
+      newValue: validated.value,
+    });
+
+    transaction.update(itemRef, {
+      [validated.field]: validated.value,
+      updatedAt: serverTimestamp(),
+      previousDates: [...item.previousDates, item.updatedAt],
+      lastOp: "edit",
       lastEventId: eventRef.id,
     });
 

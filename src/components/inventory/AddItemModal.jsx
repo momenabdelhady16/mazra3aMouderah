@@ -71,7 +71,9 @@ export default function AddItemModal({
 }) {
   const isArabic = language === "ar";
   const [category, setCategory] = useState(initialCategoryId);
-  const [unitChoice, setUnitChoice] = useState("");
+  const [unitChoice, setUnitChoice] = useState(
+    () => categoryList.find(item => item.id === initialCategoryId)?.details?.unitOptions?.[0] ?? ""
+  );
   const [identity, setIdentity] = useState({});
   const [quantity, setQuantity] = useState("");
   const [cost, setCost] = useState("");
@@ -181,7 +183,7 @@ export default function AddItemModal({
  {isArabic ? "الكمية الافتتاحية" : "Opening quantity"}
  </label>
  <div className="item-unit-wrap relative [&_input]:pe-[70px]">
- <input id="item-quantity" type="number" value={quantity} onChange={event => setQuantity(event.target.value)} min="0" max="1000000000" required />
+  <input id="item-quantity" type="number" value={quantity} onChange={event => setQuantity(event.target.value)} min="0" max="1000000000" step="0.01" required />
  {unit && <span className="item-unit absolute end-[6px] top-1/2 -translate-y-1/2 rounded-[5px] bg-surface2 p-[4px_8px] text-muted text-[10px]">
  {unitLabels[unit]?.[isArabic ? "ar" : "en"] ?? unit}
  </span>}

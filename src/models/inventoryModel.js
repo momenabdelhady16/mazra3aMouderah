@@ -280,17 +280,6 @@ export function createInventoryItemId(item) {
   return `${name}__${type}`;
 }
 
-export function addInventoryItem(items, item, typeList = emptyCategoryList) {
-  const id = normalizeText(item?.id);
-  if (!id) throw new InventoryModelError("inventory/item-id-required");
-  if (id.includes("/")) throw new InventoryModelError("inventory/item-id-invalid");
-  if (items.some(existingItem => existingItem.id === id)) {
-    throw new InventoryModelError("inventory/item-already-exists");
-  }
-
-  return [...items, { ...validateInventoryItem(item, typeList), id }];
-}
-
 export function updateInventoryItem(items, itemId, updates = {}, typeList = emptyCategoryList) {
   const index = items.findIndex(item => item.id === itemId);
   if (index === -1) throw new InventoryModelError("inventory/item-not-found");

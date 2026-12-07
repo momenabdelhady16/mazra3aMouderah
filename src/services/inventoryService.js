@@ -142,7 +142,7 @@ export async function restockItem({ category, itemId, quantityToAdd, unitCost })
     }
 
     const item = snapshot.data();
-    assertRestockableItem(item, itemId);
+    assertMigratedItem(item, itemId);
 
     if (item.quantity > item.minimumQuantity) {
       fail("inventory/restock-above-minimum", {
@@ -170,6 +170,59 @@ export async function restockItem({ category, itemId, quantityToAdd, unitCost })
       updatedAt: serverTimestamp(),
       previousDates: [...item.previousDates, item.updatedAt],
       lastOp: "restock",
+      lastEventId: eventRef.id,
+    });
+
+    transaction.set(eventRef, event);
+  });
+}
+
+/** Dispense stock from an item and record the movement in one transaction. */
+export async function dispenseItem({ category, itemId, quantityToDispense }) {
+  getCategoryConfig(category);
+  assertValidItemId(itemId);
+  const quantity = requireContractNumber(quantityToDispense, "inventory/invalid-quantity", {
+    allowZero: false,
+  });
+
+  const uid = requireCurrentUid();
+  const actorName = resolveActorName();
+  const eventRef = newEventRef(category);
+  const itemRef = doc(db, category, itemId);
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(itemRef);
+    if (!snapshot.exists()) {
+      fail("inventory/item-not-found", { itemId });
+    }
+
+    const item = snapshot.data();
+    assertMigratedItem(item, itemId);
+
+    if (quantity > item.quantity) {
+      fail("inventory/insufficient-stock", {
+        itemId,
+        available: item.quantity,
+        requested: quantity,
+      });
+    }
+
+    const event = buildHistoryEvent({
+      type: "dispense",
+      category,
+      itemId,
+      actorUid: uid,
+      actorName,
+      occurredAt: serverTimestamp(),
+      before: item.quantity,
+      quantityDispensed: quantity,
+    });
+
+    transaction.update(itemRef, {
+      quantity: event.after,
+      updatedAt: serverTimestamp(),
+      previousDates: [...item.previousDates, item.updatedAt],
+      lastOp: "dispense",
       lastEventId: eventRef.id,
     });
 
@@ -274,7 +327,7 @@ function requireContractNumber(value, code, { allowZero = true } = {}) {
   return value;
 }
 
-function assertRestockableItem(item, itemId) {
+function assertMigratedItem(item, itemId) {
   if (
     item.createdAt !== undefined
     || !Array.isArray(item.previousDates)

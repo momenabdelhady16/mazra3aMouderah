@@ -24,6 +24,7 @@ import {
   inventoryCategoryTypes,
   mapInventoryItemDocument,
 } from "../models/inventoryModel.js";
+import { buildDeleteEventId } from "../models/inventoryHistoryModel.js";
 import { auth, db } from "./firebaseConfig.js";
 
 export const LOGS_COLLECTION = "inventoryLogs";
@@ -33,6 +34,23 @@ export const CATEGORY_CONFIG = inventoryCategoryConfig;
 export const CATEGORIES = inventoryCategoryIds;
 
 const UI_ITEMS_COLLECTION = "inventoryItems";
+
+export function newEventRef(category) {
+  return doc(collection(db, "inventoryHistory", category, "events"));
+}
+
+export function getDeleteEventRef(category, itemId, updatedAt) {
+  if (
+    !updatedAt
+    || !Number.isInteger(updatedAt.seconds)
+    || !Number.isInteger(updatedAt.nanoseconds)
+  ) {
+    fail("inventory/item-needs-migration");
+  }
+
+  const eventId = buildDeleteEventId(itemId, updatedAt.seconds, updatedAt.nanoseconds);
+  return doc(db, "inventoryHistory", category, "events", eventId);
+}
 
 function requireUid(uid) {
   const currentUid = requireCurrentUid();

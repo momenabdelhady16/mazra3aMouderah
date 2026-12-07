@@ -110,6 +110,9 @@ export function getInventorySubcollectionName(category) {
 
 const emptyCategoryList = [];
 
+export const MAX_INVENTORY_NUMBER = 1_000_000_000;
+export const MAX_IDENTITY_FIELD_LENGTH = 120;
+
 export class InventoryModelError extends Error {
   constructor(code) {
     super(code);
@@ -137,6 +140,58 @@ export function mapInventoryItemDocument(id, data) {
 
 export function isInventoryItemOwnedBy(item, ownerUid) {
   return typeof ownerUid === "string" && item?.ownerUid === ownerUid;
+}
+
+function requireNewItemNumber(value, code) {
+  if (
+    typeof value !== "number"
+    || !Number.isFinite(value)
+    || value < 0
+    || value > MAX_INVENTORY_NUMBER
+  ) {
+    throw new InventoryModelError(code);
+  }
+  return value;
+}
+
+export function validateNewItemInput(category, input = {}) {
+  const categoryId = typeof category === "string" ? category : category?.id;
+  const config = inventoryCategoryConfig[categoryId];
+  if (!config) throw new InventoryModelError("inventory/type-not-found");
+
+  const identityInput = input?.identity ?? {};
+  const identity = {};
+  for (const fieldName of config.identityFields) {
+    const raw = identityInput[fieldName];
+    if (typeof raw !== "string") {
+      throw new InventoryModelError("inventory/item-key-fields-required");
+    }
+    const value = raw.trim();
+    if (!value || value.length > MAX_IDENTITY_FIELD_LENGTH) {
+      throw new InventoryModelError("inventory/item-key-fields-required");
+    }
+    identity[fieldName] = value;
+  }
+
+  let unit = input?.unit;
+  if (typeof unit !== "string" || !unit) {
+    if (config.allowedUnits.length !== 1) {
+      throw new InventoryModelError("inventory/unit-required");
+    }
+    unit = config.allowedUnits[0];
+  }
+  if (!config.allowedUnits.includes(unit)) {
+    throw new InventoryModelError("inventory/unit-not-allowed");
+  }
+
+  const quantity = requireNewItemNumber(input?.quantity, "inventory/invalid-quantity");
+  const cost = requireNewItemNumber(input?.cost, "inventory/invalid-cost");
+  const minimumQuantity = requireNewItemNumber(
+    input?.minimumQuantity,
+    "inventory/invalid-minimum-quantity"
+  );
+
+  return { category: categoryId, identity, unit, quantity, cost, minimumQuantity };
 }
 
 function normalizeText(value) {

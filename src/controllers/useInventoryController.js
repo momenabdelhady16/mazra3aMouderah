@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  addInventoryItem as addInventoryItemToModel,
-  createInventoryItem,
   deleteInventoryItem as deleteInventoryItemFromModel,
   filterCategories,
   formatCategoryCount,
@@ -9,7 +7,7 @@ import {
   getItemsByCategory
 } from "../models/inventoryModel";
 import {
-  addInventoryItem as addInventoryItemToFirestore,
+  createItem,
   listInventoryItems,
   listInventoryTypes,
   removeInventoryItem
@@ -130,11 +128,10 @@ export function useInventoryController(user) {
 
   const onSaveItem = useCallback(async item => {
     setItemsError("");
-    const normalizedItem = createInventoryItem(item, categories);
-    const id = await addInventoryItemToFirestore(user.uid, normalizedItem);
-    setItems(currentItems => addInventoryItemToModel(currentItems, { ...normalizedItem, id }, categories));
+    await createItem(item);
     setIsAddItemOpen(false);
-  }, [categories, user?.uid]);
+    await refreshInventory();
+  }, [refreshInventory]);
 
   const onDeleteItem = useCallback(async itemId => {
     await removeInventoryItem(user.uid, selectedCategoryId, itemId);

@@ -1,11 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDownIcon, CloseIcon, PlusIcon } from "../shared/Icons";
+import { inventoryCategoryConfig } from "../../models/inventoryModel";
+
 const unitLabels = {
-  قطعة: { ar: "قطعة", en: "item" },
-  متر: { ar: "متر", en: "m" },
-  كيلو: { ar: "كيلو", en: "kg" },
-  لتر: { ar: "لتر", en: "L" },
-  شتلة: { ar: "شتلة", en: "seedling" }
+  kg: { ar: "كجم", en: "kg" },
+  seedling: { ar: "شتلة", en: "seedling" },
+  g: { ar: "جم", en: "g" },
+  pack: { ar: "عبوة", en: "pack" },
+  l: { ar: "لتر", en: "L" },
+  eq: { ar: "معدة", en: "eq" },
+  piece: { ar: "قطعة", en: "piece" }
+};
+
+const identityFieldLabels = {
+  type: { ar: "النوع", en: "Type" },
+  strain: { ar: "السلالة", en: "Variety" },
+  tradeName: { ar: "الاسم التجاري", en: "Trade name" },
+  activeIngredient: { ar: "المادة الفعالة", en: "Active ingredient" },
+  concentration: { ar: "التركيز", en: "Concentration" },
+  specialty: { ar: "التخصص", en: "Specialty" },
+  model: { ar: "الطراز", en: "Model" },
+  property: { ar: "الخاصية", en: "Property" }
 };
 
 function getSaveErrorMessage(error, isArabic) {
@@ -22,8 +37,14 @@ function getSaveErrorMessage(error, isArabic) {
   if (code === "unavailable" || code === "deadline-exceeded") {
     return isArabic ? "تعذر الاتصال بـ Firestore الآن. تحقق من الاتصال وحاول مجددًا." : "Firestore is temporarily unreachable. Check your connection and try again.";
   }
-  if (code === "inventory/item-name-too-long" || code === "inventory/item-type-too-long") {
-    return isArabic ? "اسم الصنف والنوع يجب ألا يتجاوز كل منهما 120 حرفًا." : "Item name and type must each be 120 characters or fewer.";
+  if (code === "inventory/item-already-exists") {
+    return isArabic ? "هذا الصنف مسجل بالفعل بنفس بيانات التعريف." : "An item with the same identity already exists.";
+  }
+  if (code === "inventory/unit-not-allowed") {
+    return isArabic ? "وحدة القياس غير مسموحة لهذه الفئة." : "This unit is not allowed for the selected category.";
+  }
+  if (code === "inventory/unit-required") {
+    return isArabic ? "اختر وحدة القياس." : "Choose a unit.";
   }
 
   return code
@@ -33,10 +54,13 @@ function getSaveErrorMessage(error, isArabic) {
       : "Could not save this item. Check the browser console for details.";
 }
 
+const fieldClass = "item-field min-w-0 [&_label]:block [&_label]:mb-[5px] [&_label]:text-ink [&_label]:text-[12px] [&_label]:font-bold [&_input]:w-full [&_input]:min-h-[46px] [&_input]:border [&_input]:border-line [&_input]:rounded-[8px] [&_input]:bg-white [&_input]:p-[9px_12px] [&_input]:text-ink [&_input]:text-[14px] [&_select]:w-full [&_select]:min-h-[46px] [&_select]:border [&_select]:border-line [&_select]:rounded-[8px] [&_select]:bg-white [&_select]:p-[9px_12px] [&_select]:text-ink [&_select]:text-[14px] [&_input:focus]:border-green [&_input:focus]:outline-[2px] [&_input:focus]:outline-[#4e806426] [&_input:focus]:outline-offset-[1px] [&_select:focus]:border-green [&_select:focus]:outline-[2px] [&_select:focus]:outline-[#4e806426] [&_select:focus]:outline-offset-[1px]";
+const wideFieldClass = `${fieldClass} col-span-full max-[390px]:col-auto`;
+
 /**
  * Collects item details and returns them to the inventory controller for Firestore persistence.
  * The dashboard supplies the close/save callbacks and current UI language; category IDs remain stable across languages.
- * Output is a normalized item record with categoryId, name, type, quantity, unit, and cost.
+ * Output is a normalized item record with category, identity, unit, quantity, cost, and minimumQuantity.
  */
 export default function AddItemModal({
   onClose,
@@ -48,13 +72,13 @@ export default function AddItemModal({
   const isArabic = language === "ar";
   const [category, setCategory] = useState(initialCategoryId);
   const [unitChoice, setUnitChoice] = useState("");
-  const [name, setName] = useState("");
-  const [type, setType] = useState("");
+  const [identity, setIdentity] = useState({});
   const [quantity, setQuantity] = useState("");
   const [cost, setCost] = useState("");
+  const [minimumQuantity, setMinimumQuantity] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const nameRef = useRef(null);
+  const firstFieldRef = useRef(null);
   useEffect(() => {
     const wasScrollLocked = document.body.classList.contains("overflow-hidden");
     document.body.classList.add("overflow-hidden");
@@ -62,7 +86,7 @@ export default function AddItemModal({
       if (event.key === "Escape") onClose();
     };
     document.addEventListener("keydown", handleKeyDown);
-    const focusTimer = window.setTimeout(() => nameRef.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => firstFieldRef.current?.focus(), 0);
     return () => {
       if (!wasScrollLocked) document.body.classList.remove("overflow-hidden");
       document.removeEventListener("keydown", handleKeyDown);
@@ -72,16 +96,17 @@ export default function AddItemModal({
   const handleCategoryChange = event => {
     const nextCategory = event.target.value;
     setCategory(nextCategory);
+    setIdentity({});
     const nextUnits = categoryList.find(item => item.id === nextCategory)?.details?.unitOptions ?? [];
     setUnitChoice(nextUnits[0] ?? "");
+  };
+  const handleIdentityChange = (fieldName, value) => {
+    setIdentity(current => ({ ...current, [fieldName]: value }));
   };
   const selectedCategory = categoryList.find(item => item.id === category);
   const unitOptions = selectedCategory?.details?.unitOptions ?? [];
   const hasUnitChooser = unitOptions.length > 1;
-  const typeLabel = isArabic
-    ? selectedCategory?.details?.detailLabel ?? "النوع"
-    : selectedCategory?.details?.detailLabelEn
-      ?? (category === "seeds" ? "Variety" : category === "pesticides" || category === "fertilizers" ? "Active ingredient" : "Type");
+  const identityFields = inventoryCategoryConfig[category]?.identityFields ?? [];
   const unit = unitOptions.includes(unitChoice) ? unitChoice : unitOptions[0] ?? "";
   const handleSubmit = async event => {
     event.preventDefault();
@@ -89,13 +114,17 @@ export default function AddItemModal({
     setIsSaving(true);
     setSaveError("");
     try {
+      const trimmedIdentity = {};
+      for (const fieldName of identityFields) {
+        trimmedIdentity[fieldName] = (identity[fieldName] ?? "").trim();
+      }
       await onSaveItem({
-        name: name.trim(),
-        categoryId: category,
-        type: type.trim(),
+        category,
+        identity: trimmedIdentity,
         quantity: Number(quantity),
         unit,
-        cost: Number(cost)
+        cost: Number(cost),
+        minimumQuantity: Number(minimumQuantity)
       });
     } catch (error) {
       console.error("Failed to save inventory item to Firestore", error);
@@ -120,14 +149,7 @@ export default function AddItemModal({
  
  <form className="item-form mt-[18px]" onSubmit={handleSubmit}>
  <div className="item-fields grid grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[15px_13px] max-[700px]:gap-[12px_10px] max-[390px]:grid-cols-[1fr]">
- <div className="item-field item-field-wide min-w-0 [&_label]:block [&_label]:mb-[5px] [&_label]:text-ink [&_label]:text-[12px] [&_label]:font-bold [&_input]:w-full [&_input]:min-h-[46px] [&_input]:border [&_input]:border-line [&_input]:rounded-[8px] [&_input]:bg-white [&_input]:p-[9px_12px] [&_input]:text-ink [&_input]:text-[14px] [&_select]:w-full [&_select]:min-h-[46px] [&_select]:border [&_select]:border-line [&_select]:rounded-[8px] [&_select]:bg-white [&_select]:p-[9px_12px] [&_select]:text-ink [&_select]:text-[14px] [&_input:focus]:border-green [&_input:focus]:outline-[2px] [&_input:focus]:outline-[#4e806426] [&_input:focus]:outline-offset-[1px] [&_select:focus]:border-green [&_select:focus]:outline-[2px] [&_select:focus]:outline-[#4e806426] [&_select:focus]:outline-offset-[1px] col-span-full max-[390px]:col-auto">
- <label htmlFor="item-name">
- {isArabic ? "اسم الصنف" : "Item name"}
- </label>
- <input ref={nameRef} id="item-name" type="text" maxLength={120} placeholder={isArabic ? "مثال: طماطم" : "Example: Tomato"} value={name} onChange={event => setName(event.target.value)} required />
- </div>
- 
- <div className="item-field min-w-0 [&_label]:block [&_label]:mb-[5px] [&_label]:text-ink [&_label]:text-[12px] [&_label]:font-bold [&_input]:w-full [&_input]:min-h-[46px] [&_input]:border [&_input]:border-line [&_input]:rounded-[8px] [&_input]:bg-white [&_input]:p-[9px_12px] [&_input]:text-ink [&_input]:text-[14px] [&_select]:w-full [&_select]:min-h-[46px] [&_select]:border [&_select]:border-line [&_select]:rounded-[8px] [&_select]:bg-white [&_select]:p-[9px_12px] [&_select]:text-ink [&_select]:text-[14px] [&_input:focus]:border-green [&_input:focus]:outline-[2px] [&_input:focus]:outline-[#4e806426] [&_input:focus]:outline-offset-[1px] [&_select:focus]:border-green [&_select:focus]:outline-[2px] [&_select:focus]:outline-[#4e806426] [&_select:focus]:outline-offset-[1px]">
+ <div className={wideFieldClass}>
  <label htmlFor="item-category">
  {isArabic ? "الفئة" : "Category"}
  </label>
@@ -144,44 +166,53 @@ export default function AddItemModal({
  </div>
  </div>
  
- <div className="item-field min-w-0 [&_label]:block [&_label]:mb-[5px] [&_label]:text-ink [&_label]:text-[12px] [&_label]:font-bold [&_input]:w-full [&_input]:min-h-[46px] [&_input]:border [&_input]:border-line [&_input]:rounded-[8px] [&_input]:bg-white [&_input]:p-[9px_12px] [&_input]:text-ink [&_input]:text-[14px] [&_select]:w-full [&_select]:min-h-[46px] [&_select]:border [&_select]:border-line [&_select]:rounded-[8px] [&_select]:bg-white [&_select]:p-[9px_12px] [&_select]:text-ink [&_select]:text-[14px] [&_input:focus]:border-green [&_input:focus]:outline-[2px] [&_input:focus]:outline-[#4e806426] [&_input:focus]:outline-offset-[1px] [&_select:focus]:border-green [&_select:focus]:outline-[2px] [&_select:focus]:outline-[#4e806426] [&_select:focus]:outline-offset-[1px]">
- <label htmlFor="item-type">
- {typeLabel}
+ {identityFields.map((fieldName, index) => {
+              const label = identityFieldLabels[fieldName]?.[isArabic ? "ar" : "en"] ?? fieldName;
+              return <div key={fieldName} className={fieldClass}>
+ <label htmlFor={`item-identity-${fieldName}`}>
+ {label}
  </label>
- <input id="item-type" type="text" maxLength={120} value={type} onChange={event => setType(event.target.value)} required />
- </div>
+ <input ref={index === 0 ? firstFieldRef : undefined} id={`item-identity-${fieldName}`} type="text" maxLength={120} value={identity[fieldName] ?? ""} onChange={event => handleIdentityChange(fieldName, event.target.value)} required />
+ </div>;
+            })}
  
- <div className="item-field min-w-0 [&_label]:block [&_label]:mb-[5px] [&_label]:text-ink [&_label]:text-[12px] [&_label]:font-bold [&_input]:w-full [&_input]:min-h-[46px] [&_input]:border [&_input]:border-line [&_input]:rounded-[8px] [&_input]:bg-white [&_input]:p-[9px_12px] [&_input]:text-ink [&_input]:text-[14px] [&_select]:w-full [&_select]:min-h-[46px] [&_select]:border [&_select]:border-line [&_select]:rounded-[8px] [&_select]:bg-white [&_select]:p-[9px_12px] [&_select]:text-ink [&_select]:text-[14px] [&_input:focus]:border-green [&_input:focus]:outline-[2px] [&_input:focus]:outline-[#4e806426] [&_input:focus]:outline-offset-[1px] [&_select:focus]:border-green [&_select:focus]:outline-[2px] [&_select:focus]:outline-[#4e806426] [&_select:focus]:outline-offset-[1px]">
+ <div className={fieldClass}>
  <label htmlFor="item-quantity">
- {isArabic ? "الكمية" : "Quantity"}
+ {isArabic ? "الكمية الافتتاحية" : "Opening quantity"}
  </label>
  <div className="item-unit-wrap relative [&_input]:pe-[70px]">
- <input id="item-quantity" type="number" value={quantity} onChange={event => setQuantity(event.target.value)} min="0" required />
+ <input id="item-quantity" type="number" value={quantity} onChange={event => setQuantity(event.target.value)} min="0" max="1000000000" required />
  {unit && <span className="item-unit absolute end-[6px] top-1/2 -translate-y-1/2 rounded-[5px] bg-surface2 p-[4px_8px] text-muted text-[10px]">
- {isArabic ? unit : {
-                  قطعة: "item",
-                  متر: "m",
-                  كيلو: "kg",
-                  لتر: "L",
-                  شتلة: "seedling"
-                }[unit] ?? unit}
+ {unitLabels[unit]?.[isArabic ? "ar" : "en"] ?? unit}
  </span>}
  </div>
  </div>
  
- <div className="item-field min-w-0 [&_label]:block [&_label]:mb-[5px] [&_label]:text-ink [&_label]:text-[12px] [&_label]:font-bold [&_input]:w-full [&_input]:min-h-[46px] [&_input]:border [&_input]:border-line [&_input]:rounded-[8px] [&_input]:bg-white [&_input]:p-[9px_12px] [&_input]:text-ink [&_input]:text-[14px] [&_select]:w-full [&_select]:min-h-[46px] [&_select]:border [&_select]:border-line [&_select]:rounded-[8px] [&_select]:bg-white [&_select]:p-[9px_12px] [&_select]:text-ink [&_select]:text-[14px] [&_input:focus]:border-green [&_input:focus]:outline-[2px] [&_input:focus]:outline-[#4e806426] [&_input:focus]:outline-offset-[1px] [&_select:focus]:border-green [&_select:focus]:outline-[2px] [&_select:focus]:outline-[#4e806426] [&_select:focus]:outline-offset-[1px]">
+ <div className={fieldClass}>
  <label htmlFor="item-cost">
  {isArabic ? "التكلفة" : "Cost"}
  </label>
  <div className="item-unit-wrap relative [&_input]:pe-[70px]">
- <input id="item-cost" type="number" value={cost} onChange={event => setCost(event.target.value)} min="0" step="0.01" required />
+ <input id="item-cost" type="number" value={cost} onChange={event => setCost(event.target.value)} min="0" max="1000000000" step="0.01" required />
  <span className="item-unit absolute end-[6px] top-1/2 -translate-y-1/2 rounded-[5px] bg-surface2 p-[4px_8px] text-muted text-[10px]">
  {isArabic ? "جنيه" : "EGP"}
  </span>
  </div>
  </div>
  
- {hasUnitChooser && <div className="item-field item-field-wide min-w-0 [&_label]:block [&_label]:mb-[5px] [&_label]:text-ink [&_label]:text-[12px] [&_label]:font-bold [&_input]:w-full [&_input]:min-h-[46px] [&_input]:border [&_input]:border-line [&_input]:rounded-[8px] [&_input]:bg-white [&_input]:p-[9px_12px] [&_input]:text-ink [&_input]:text-[14px] [&_select]:w-full [&_select]:min-h-[46px] [&_select]:border [&_select]:border-line [&_select]:rounded-[8px] [&_select]:bg-white [&_select]:p-[9px_12px] [&_select]:text-ink [&_select]:text-[14px] [&_input:focus]:border-green [&_input:focus]:outline-[2px] [&_input:focus]:outline-[#4e806426] [&_input:focus]:outline-offset-[1px] [&_select:focus]:border-green [&_select:focus]:outline-[2px] [&_select:focus]:outline-[#4e806426] [&_select:focus]:outline-offset-[1px] col-span-full max-[390px]:col-auto">
+ <div className={wideFieldClass}>
+ <label htmlFor="item-minimum-quantity">
+ {isArabic ? "الحد الأدنى" : "Minimum quantity"}
+ </label>
+ <div className="item-unit-wrap relative [&_input]:pe-[70px]">
+ <input id="item-minimum-quantity" type="number" value={minimumQuantity} onChange={event => setMinimumQuantity(event.target.value)} min="0" max="1000000000" step="0.01" required />
+ {unit && <span className="item-unit absolute end-[6px] top-1/2 -translate-y-1/2 rounded-[5px] bg-surface2 p-[4px_8px] text-muted text-[10px]">
+ {unitLabels[unit]?.[isArabic ? "ar" : "en"] ?? unit}
+ </span>}
+ </div>
+ </div>
+ 
+ {hasUnitChooser && <div className={wideFieldClass}>
  <span className="block mb-[5px] text-ink text-xs font-bold">{isArabic ? "الوحدة" : "Unit"}</span>
  <div className="unit-options flex overflow-hidden border border-line rounded-[8px] bg-white [&_button]:min-h-[43px] [&_button]:flex-1 [&_button]:border-0 [&_button]:border-e [&_button]:border-line [&_button]:bg-white [&_button]:text-ink [&_button:last-child]:border-e-0 [&_button[aria-pressed=true]]:bg-greenDeep [&_button[aria-pressed=true]]:text-white [&_button[aria-pressed=true]]:font-bold">
  {unitOptions.map(option => {

@@ -14,6 +14,7 @@ import {
 import { countAll, execute, field, like } from "firebase/firestore/pipelines";
 import {
   InventoryModelError,
+  MAX_INVENTORY_NUMBER,
   inventoryCategoryConfig,
   inventoryCategoryIds,
   inventoryCategorySchemas,
@@ -121,6 +122,61 @@ export async function createItem({ category, identity, unit, quantity, cost, min
   return itemId;
 }
 
+export async function restockItem({ category, itemId, quantityToAdd, unitCost }) {
+  getCategoryConfig(category);
+  assertValidItemId(itemId);
+  const quantity = requireContractNumber(quantityToAdd, "inventory/invalid-quantity", {
+    allowZero: false,
+  });
+  const cost = requireContractNumber(unitCost, "inventory/invalid-cost");
+
+  const uid = requireCurrentUid();
+  const actorName = resolveActorName();
+  const eventRef = newEventRef(category);
+  const itemRef = doc(db, category, itemId);
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(itemRef);
+    if (!snapshot.exists()) {
+      fail("inventory/item-not-found", { itemId });
+    }
+
+    const item = snapshot.data();
+    assertRestockableItem(item, itemId);
+
+    if (item.quantity > item.minimumQuantity) {
+      fail("inventory/restock-above-minimum", {
+        itemId,
+        currentBalance: item.quantity,
+        minimumQuantity: item.minimumQuantity,
+      });
+    }
+
+    const event = buildHistoryEvent({
+      type: "restock",
+      category,
+      itemId,
+      actorUid: uid,
+      actorName,
+      occurredAt: serverTimestamp(),
+      before: item.quantity,
+      quantityAdded: quantity,
+      unitCost: cost,
+    });
+
+    transaction.update(itemRef, {
+      quantity: item.quantity + quantity,
+      cost,
+      updatedAt: serverTimestamp(),
+      previousDates: [...item.previousDates, item.updatedAt],
+      lastOp: "restock",
+      lastEventId: eventRef.id,
+    });
+
+    transaction.set(eventRef, event);
+  });
+}
+
 /** Delete one row from a direct category collection. */
 export async function removeInventoryItem(uid, categoryId, itemId) {
   const currentUid = requireCurrentUid();
@@ -202,6 +258,31 @@ function requireCurrentUid() {
 function assertValidItemId(itemId) {
   if (typeof itemId !== "string" || !itemId.trim()) {
     fail("inventory/item-id-required");
+  }
+}
+
+function requireContractNumber(value, code, { allowZero = true } = {}) {
+  if (
+    typeof value !== "number"
+    || !Number.isFinite(value)
+    || value < 0
+    || value > MAX_INVENTORY_NUMBER
+    || (!allowZero && value === 0)
+  ) {
+    fail(code);
+  }
+  return value;
+}
+
+function assertRestockableItem(item, itemId) {
+  if (
+    item.createdAt !== undefined
+    || !Array.isArray(item.previousDates)
+    || typeof item.minimumQuantity !== "number"
+    || !Number.isFinite(item.minimumQuantity)
+    || !item.updatedAt
+  ) {
+    fail("inventory/item-needs-migration", { itemId });
   }
 }
 

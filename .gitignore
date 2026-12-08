@@ -8,3 +8,10 @@ firestore-debug.log
 
 
 .impeccable/hook.cache.json
+
+# Local secrets & rules with hardcoded UID (until migrated to roles/claims)
+.env
+.env.*
+firestore.rules
+*serviceAccount*.json
+*adminsdk*.json

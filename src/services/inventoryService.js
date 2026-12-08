@@ -1,7 +1,7 @@
 import {
   collection,
-  deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   orderBy,
@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   startAfter,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { countAll, execute, field, like } from "firebase/firestore/pipelines";
 import {
@@ -45,6 +46,27 @@ export function getDeleteEventRef(category, itemId, updatedAt) {
 
   const eventId = buildDeleteEventId(itemId, updatedAt.seconds, updatedAt.nanoseconds);
   return doc(db, "inventoryHistory", category, "events", eventId);
+}
+
+export const DELETE_BATCH_SIZE = 20;
+
+export function chunkDeleteItems(items, batchSize = DELETE_BATCH_SIZE) {
+  if (
+    !Number.isInteger(batchSize)
+    || batchSize <= 0
+    || batchSize > DELETE_BATCH_SIZE
+  ) {
+    fail("inventory/invalid-batch-size", {
+      batchSize,
+      max: DELETE_BATCH_SIZE,
+    });
+  }
+
+  const chunks = [];
+  for (let index = 0; index < items.length; index += batchSize) {
+    chunks.push(items.slice(index, index + batchSize));
+  }
+  return chunks;
 }
 
 /** Load the fixed category definitions used by the inventory screens. */
@@ -336,15 +358,78 @@ export async function adjustItemQuantity({ category, itemId, newQuantity, reason
   });
 }
 
-/** Delete one row from a direct category collection. */
-export async function removeInventoryItem(uid, categoryId, itemId) {
-  const currentUid = requireCurrentUid();
-  if (uid && uid !== currentUid) {
-    fail("inventory/unauthenticated");
+export async function deleteItems({ category, itemIds }) {
+  getCategoryConfig(category);
+  if (!Array.isArray(itemIds) || itemIds.length === 0) {
+    fail("inventory/item-id-required");
   }
-  getCategoryConfig(categoryId);
-  assertValidItemId(itemId);
-  await deleteDoc(doc(db, categoryId, itemId));
+
+  const uniqueItemIds = [...new Set(itemIds)];
+  uniqueItemIds.forEach(assertValidItemId);
+
+  const uid = requireCurrentUid();
+  const actorName = resolveActorName();
+
+  const items = await Promise.all(uniqueItemIds.map(async (itemId) => {
+    const snapshot = await getDoc(doc(db, category, itemId));
+    if (!snapshot.exists()) {
+      fail("inventory/item-not-found", { itemId });
+    }
+
+    const item = snapshot.data();
+    if (
+      !item.updatedAt
+      || !Number.isInteger(item.updatedAt.seconds)
+      || !Number.isInteger(item.updatedAt.nanoseconds)
+    ) {
+      fail("inventory/item-needs-migration", { itemId });
+    }
+
+    return { itemId, item };
+  }));
+
+  const batches = chunkDeleteItems(items);
+  const appliedBatches = [];
+
+  for (let index = 0; index < batches.length; index += 1) {
+    const batch = writeBatch(db);
+
+    for (const { itemId, item } of batches[index]) {
+      const eventRef = getDeleteEventRef(category, itemId, item.updatedAt);
+      batch.delete(doc(db, category, itemId));
+      batch.set(eventRef, buildHistoryEvent({
+        type: "delete",
+        category,
+        itemId,
+        actorUid: uid,
+        actorName,
+        occurredAt: serverTimestamp(),
+        itemSnapshot: item,
+      }));
+    }
+
+    try {
+      await batch.commit();
+    } catch (error) {
+      if (error && typeof error === "object") {
+        error.details = {
+          ...(error.details ?? {}),
+          appliedBatches: [...appliedBatches],
+          failedBatch: index,
+          totalBatches: batches.length,
+        };
+      }
+      throw error;
+    }
+
+    appliedBatches.push(index);
+  }
+
+  return {
+    deletedItemIds: uniqueItemIds,
+    appliedBatches,
+    totalBatches: batches.length,
+  };
 }
 
 // =========================================================

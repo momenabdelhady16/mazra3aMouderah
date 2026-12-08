@@ -8,9 +8,9 @@ import {
 } from "../models/inventoryModel";
 import {
   createItem,
+  deleteItems,
   listInventoryItems,
-  listInventoryTypes,
-  removeInventoryItem
+  listInventoryTypes
 } from "../services/inventoryService";
 
 function getCategoryIdFromHash() {
@@ -134,9 +134,9 @@ export function useInventoryController(user) {
   }, [refreshInventory]);
 
   const onDeleteItem = useCallback(async itemId => {
-    await removeInventoryItem(user.uid, selectedCategoryId, itemId);
+    await deleteItems({ category: selectedCategoryId, itemIds: [itemId] });
     setItems(currentItems => deleteInventoryItemFromModel(currentItems, itemId));
-  }, [selectedCategoryId, user?.uid]);
+  }, [selectedCategoryId]);
 
   const onViewAllClick = useCallback(() => {
     setSelectedCategoryId(null);

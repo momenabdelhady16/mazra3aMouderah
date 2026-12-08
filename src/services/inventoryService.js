@@ -287,6 +287,55 @@ export async function editItemField({ category, itemId, field, value }) {
   });
 }
 
+/** Correct a counted balance and record the difference with its reason. */
+export async function adjustItemQuantity({ category, itemId, newQuantity, reason }) {
+  getCategoryConfig(category);
+  assertValidItemId(itemId);
+  const quantity = requireContractNumber(newQuantity, "inventory/invalid-quantity");
+  const trimmedReason = requireReason(reason);
+
+  const uid = requireCurrentUid();
+  const actorName = resolveActorName();
+  const eventRef = newEventRef(category);
+  const itemRef = doc(db, category, itemId);
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(itemRef);
+    if (!snapshot.exists()) {
+      fail("inventory/item-not-found", { itemId });
+    }
+
+    const item = snapshot.data();
+    assertMigratedItem(item, itemId);
+
+    if (quantity === item.quantity) {
+      fail("inventory/no-change", { itemId });
+    }
+
+    const event = buildHistoryEvent({
+      type: "adjustment",
+      category,
+      itemId,
+      actorUid: uid,
+      actorName,
+      occurredAt: serverTimestamp(),
+      before: item.quantity,
+      after: quantity,
+      reason: trimmedReason,
+    });
+
+    transaction.update(itemRef, {
+      quantity,
+      updatedAt: serverTimestamp(),
+      previousDates: [...item.previousDates, item.updatedAt],
+      lastOp: "adjust",
+      lastEventId: eventRef.id,
+    });
+
+    transaction.set(eventRef, event);
+  });
+}
+
 /** Delete one row from a direct category collection. */
 export async function removeInventoryItem(uid, categoryId, itemId) {
   const currentUid = requireCurrentUid();
@@ -382,6 +431,14 @@ function requireContractNumber(value, code, { allowZero = true } = {}) {
     fail(code);
   }
   return value;
+}
+
+function requireReason(value) {
+  const reason = typeof value === "string" ? value.trim() : "";
+  if (!reason || reason.length > 500) {
+    fail("inventory/invalid-reason", { maxLength: 500 });
+  }
+  return reason;
 }
 
 function assertMigratedItem(item, itemId) {

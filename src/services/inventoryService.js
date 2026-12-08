@@ -432,6 +432,38 @@ export async function deleteItems({ category, itemIds }) {
   };
 }
 
+/** Read one page of a category's history events, oldest first. */
+export async function getCategoryHistory({ category, pageSize = 50, cursor = null } = {}) {
+  getCategoryConfig(category);
+
+  if (!Number.isInteger(pageSize) || pageSize <= 0) {
+    fail("inventory/invalid-page-size", { pageSize });
+  }
+
+  const constraints = [
+    orderBy("occurredAt", "asc"),
+    limit(pageSize),
+  ];
+
+  if (cursor) {
+    constraints.push(startAfter(cursor));
+  }
+
+  const snapshot = await getDocs(
+    query(collection(db, "inventoryHistory", category, "events"), ...constraints)
+  );
+
+  return {
+    events: snapshot.docs.map((eventDoc) => ({
+      id: eventDoc.id,
+      ...eventDoc.data(),
+    })),
+    nextCursor: snapshot.docs.length === pageSize
+      ? snapshot.docs[snapshot.docs.length - 1]
+      : null,
+  };
+}
+
 // =========================================================
 // 1. الأخطاء ودوال التطبيع والتحقق
 // =========================================================

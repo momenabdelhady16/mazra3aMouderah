@@ -1,15 +1,33 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDlTwW2o0jqiUCRpIAzm0N1X1mmDfOmvVg",
-  authDomain: "moderah.firebaseapp.com",
-  projectId: "moderah",
-  storageBucket: "moderah.firebasestorage.app",
-  messagingSenderId: "697196648698",
-  appId: "1:697196648698:web:532708098ecd1b808e9143",
-};
+const readEnv = (key) =>
+  import.meta.env?.[key] ?? globalThis.process?.env?.[key] ?? "";
+
+const emulatorHost = globalThis.process?.env?.FIRESTORE_EMULATOR_HOST ?? "";
+const useEmulator =
+  readEnv("VITE_USE_FIREBASE_EMULATOR") === "true" || Boolean(emulatorHost);
+
+const firebaseConfig = useEmulator
+  ? {
+      apiKey: readEnv("VITE_FIREBASE_API_KEY") || "demo-key",
+      authDomain: readEnv("VITE_FIREBASE_AUTH_DOMAIN") || "demo-mazra3a",
+      projectId: readEnv("VITE_FIREBASE_PROJECT_ID") || "demo-mazra3a",
+      storageBucket:
+        readEnv("VITE_FIREBASE_STORAGE_BUCKET") || "demo-mazra3a.appspot.com",
+      messagingSenderId:
+        readEnv("VITE_FIREBASE_MESSAGING_SENDER_ID") || "000000000000",
+      appId: readEnv("VITE_FIREBASE_APP_ID") || "1:000000000000:web:demo",
+    }
+  : {
+      apiKey: readEnv("VITE_FIREBASE_API_KEY"),
+      authDomain: readEnv("VITE_FIREBASE_AUTH_DOMAIN"),
+      projectId: readEnv("VITE_FIREBASE_PROJECT_ID"),
+      storageBucket: readEnv("VITE_FIREBASE_STORAGE_BUCKET"),
+      messagingSenderId: readEnv("VITE_FIREBASE_MESSAGING_SENDER_ID"),
+      appId: readEnv("VITE_FIREBASE_APP_ID"),
+    };
 
 const REQUIRED_KEYS = ["apiKey", "authDomain", "projectId", "appId"];
 
@@ -24,3 +42,10 @@ if (missingConfig.length > 0) {
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app, "inventory");
+
+if (useEmulator) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", {
+    disableWarnings: true,
+  });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}

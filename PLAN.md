@@ -29,7 +29,7 @@
   - **Commit Message Template:** `chore(R1-P1-T1): configure test scripts, emulator settings, and git hygiene`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P1-T2:** Refactor `firebaseConfig.js` to env-only configuration with Emulator wiring and hard-guard `tests/helpers/test-client.js`
+- [x] **R1-P1-T2:** Refactor `firebaseConfig.js` to env-only configuration with Emulator wiring and hard-guard `tests/helpers/test-client.js`
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/services/firebaseConfig.js` (edit), `tests/helpers/test-client.js` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §1.1, §9.2

@@ -1,6 +1,28 @@
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { terminate } from "firebase/firestore";
-import { auth, db } from "../../src/services/firebaseConfig.js";
+
+const readEnv = (key) =>
+  import.meta.env?.[key] ?? globalThis.process?.env?.[key] ?? "";
+
+export function isEmulatorActive() {
+  return (
+    readEnv("VITE_USE_FIREBASE_EMULATOR") === "true"
+    || Boolean(globalThis.process?.env?.FIRESTORE_EMULATOR_HOST)
+  );
+}
+
+export function assertEmulatorActive() {
+  if (!isEmulatorActive()) {
+    throw new Error(
+      "Refusing to run tests: an active Firestore emulator is required. "
+        + "Set FIRESTORE_EMULATOR_HOST or VITE_USE_FIREBASE_EMULATOR=true."
+    );
+  }
+}
+
+assertEmulatorActive();
+
+const { auth, db } = await import("../../src/services/firebaseConfig.js");
 
 export { auth, db };
 

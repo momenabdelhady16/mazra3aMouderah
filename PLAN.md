@@ -124,7 +124,7 @@
   - **Commit Message Template:** `test(R1-P3-T1): add unit tests for schemas, NFC normalization, fixed-point math, and events`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P3-T2:** Author adversarial Firestore Security Rules Emulator test suite (`tests/rules/`)
+- [x] **R1-P3-T2:** Author adversarial Firestore Security Rules Emulator test suite (`tests/rules/`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `tests/rules/rbac-and-users.test.js` (create), `tests/rules/bidirectional-audit-and-invariants.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §3.2, §3.3, §9.3 (#2)

@@ -1,6 +1,6 @@
 ---
 name: Farm Manager's Inventory
-description: A bilingual farm inventory with a photo-led field workspace.
+description: An English-only LTR farm inventory with a photo-led field workspace supporting Unicode and Arabic inventory data.
 colors:
   primary: "#173D32"
   secondary: "#4E8064"
@@ -86,9 +86,9 @@ Tailwind CSS, installed in `package.json`, is the required styling system for th
 
 **Creative North Star: “The Field Atlas”**
 
-The farm photograph identifies the workspace; a calm, precise inventory surface makes its contents easy to find. Deep field green anchors navigation and actions, while mist-toned panels keep Arabic and English labels legible. Translucent controls belong over photography, where they preserve the field as context and maintain contrast.
+The farm photograph identifies the workspace; a calm, precise inventory surface makes its contents easy to find. Deep field green anchors navigation and actions, while mist-toned panels keep English UI labels and Unicode/Arabic inventory data legible. Translucent controls belong over photography, where they preserve the field as context and maintain contrast.
 
-The system supports a farm manager moving between six stock categories, live counts, search, and item entry. Arabic and English share one component system; direction follows the selected language while data order and meaning stay stable. Cairo is used throughout for clear Arabic forms and a coherent Latin companion.
+The system supports a farm manager moving between seven stock categories, on-demand server counts (`getCountFromServer`, no realtime listeners), contextual Unicode/Arabic+English substring search, and item entry. The interface is an English-only LTR workspace (`lang="en"`, `dir="ltr"`), while stored item names and reasons support Unicode and Arabic text. Cairo is used throughout so English UI chrome and Unicode/Arabic inventory data share a coherent typographic voice.
 
 **Key Characteristics:**
 - Real farm photography carries product identity.
@@ -135,7 +135,7 @@ The palette pairs deep field green and irrigated leaf green with survey mint, co
 **Body Font:** Self-hosted Cairo variable font (with the system sans-serif stack)  
 **Label/Mono Font:** Cairo for labels; system sans-serif for the account email.
 
-**Character:** Cairo keeps Arabic and Latin UI copy in one family. Weight and size establish hierarchy; tabular numerals keep category counts aligned.
+**Character:** Cairo keeps English UI copy and stored Unicode/Arabic inventory data in one family. Weight and size establish hierarchy; tabular numerals keep category counts aligned.
 
 ### Hierarchy
 - **Display** (800, responsive 27–48px, 1.2): Main farm headline over the photograph.
@@ -144,11 +144,11 @@ The palette pairs deep field green and irrigated leaf green with survey mint, co
 - **Body** (400, 15px, 1.55): Default interface copy and category names.
 - **Label** (700, 12px, 1.5): Form labels, metadata, and compact actions.
 
-**The Shared Script Rule.** Use Cairo for Arabic and English UI so switching direction does not change the typographic voice.
+**The Shared Script Rule.** Use Cairo across the English LTR UI so stored Unicode/Arabic item names and reasons share a cohesive typographic voice.
 
 ## Layout
 
-At wide widths, a 78px navigation rail sits beside a flexible workspace inside a 1540px maximum frame. The dashboard content is centered up to 1390px. A masthead leads into the farm image, then search and actions sit in a bounded overlay at its lower edge; the six-category index starts directly below in two columns. Below 700px, the rail becomes a top strip, category rows use one column, and actions can wrap without hiding search. The sign-in page uses a two-panel composition on wide screens and stacks below 700px. Use an 8px spacing rhythm, with fluid page gutters where implemented. RTL and LTR change inline alignment while preserving action and data meaning.
+At wide widths, a 78px navigation rail sits beside a flexible workspace inside a 1540px maximum frame. The dashboard content is centered up to 1390px. A masthead leads into the farm image, then search and actions sit in a bounded overlay at its lower edge; the seven-category index starts directly below in two columns. Below 700px, the rail becomes a top strip, category rows use one column, and actions can wrap without hiding search. The sign-in page uses a two-panel composition on wide screens and stacks below 700px. Use an 8px spacing rhythm, with fluid page gutters where implemented. The interface remains fixed in English LTR (`lang="en"`, `dir="ltr"`), preserving inline alignment, actions, and data meaning.
 
 ## Elevation & Depth
 
@@ -191,17 +191,17 @@ Controls use softly rounded corners (8–10px); hero imagery and large panels us
 - **Error / Disabled:** Pale red wash and red text for errors; disabled actions lower emphasis and retain legible labels.
 
 ### Navigation
-- **Style:** Deep-green vertical rail with a distinct active item and compact account identity; the account masthead and language control sit above the workspace.
-- **Mobile:** Rail becomes a top strip. Maintain 44px touch targets and keep labels/action order understandable in both directions.
+- **Style:** Deep-green vertical rail with a distinct active item and compact account identity; the account masthead sits above the workspace.
+- **Mobile:** Rail becomes a top strip. Maintain 44px touch targets and keep labels and action order clear in the English LTR layout.
 
 ### Category Index
-Rows show a category name and a Firestore-derived count aligned to the trailing edge. A two-column grid becomes a single column on mobile. Thin dividers and tabular count numerals create scanning rhythm; rows remain flat.
+Rows show a category name and an on-demand Firestore server count (`getCountFromServer`) aligned to the trailing edge. A two-column grid becomes a single column on mobile. Thin dividers and tabular count numerals create scanning rhythm; rows remain flat.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** keep farm photography paired with a dark enough overlay for readable white copy.
-- **Do** preserve six category names, live counts, and search across Arabic and English.
+- **Do** preserve seven category names, on-demand server counts (`getCountFromServer`, no realtime listeners), and Unicode/Arabic+English substring search.
 - **Do** use tabular numerals for counts and keep their alignment stable.
 - **Do** keep translucent blur to image overlays and modal scrims.
 - **Do** respect reduced-motion preferences and retain a visible keyboard focus state.
@@ -211,4 +211,3 @@ Rows show a category name and a Firestore-derived count aligned to the trailing 
 - **Don't** turn category rows into a repeated stack of rounded cards.
 - **Don't** add decorative gradients or illustrations over the farm image.
 - **Don't** use honey as a second primary color.
-- **Don't** reverse category data meaning when switching between RTL and LTR.

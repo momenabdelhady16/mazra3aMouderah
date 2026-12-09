@@ -15,3 +15,7 @@ firestore-debug.log
 firestore.rules
 *serviceAccount*.json
 *adminsdk*.json
+
+# Local archive of superseded specs, temporary audits, and session dumps
+_archive/
+

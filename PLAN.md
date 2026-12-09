@@ -212,7 +212,7 @@
   - **Commit Message Template:** `feat(R2-P5-T1): implement submitStocktakeBatch command and Emulator concurrency tests`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R2-P5-T2:** Build inline Category Stocktake UI mode (`StocktakeBar`, inline tile quantity inputs, upfront validation & conflict retry UX)
+- [x] **R2-P5-T2 (`a70c5f0`):** Build inline Category Stocktake UI mode (`StocktakeBar`, inline tile quantity inputs, upfront validation & conflict retry UX)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `src/components/inventory/StocktakeBar.jsx` (create), `src/components/inventory/ItemTile.jsx` (edit), `src/components/layout/ActionBar.jsx` (edit), `src/pages/CategoryPage.jsx` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §3.2, §5.3 (#6), §6.1, §6.4; `DESIGN.md`

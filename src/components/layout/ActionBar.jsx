@@ -1,7 +1,16 @@
+import { useLocation, useNavigate } from "react-router";
 import { usePermissions } from "../../contexts/PermissionsContext";
+import { inventoryCategoryConfig } from "../../models/inventoryModel";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
-import { CloseIcon, DispenseIcon, PlusIcon, RefreshIcon, SearchIcon } from "../ui/Icons";
+import {
+  CloseIcon,
+  DispenseIcon,
+  ListIcon,
+  PlusIcon,
+  RefreshIcon,
+  SearchIcon
+} from "../ui/Icons";
 
 export default function ActionBar({
   rawSearch = "",
@@ -16,8 +25,40 @@ export default function ActionBar({
   onOpenDispense
 }) {
   const { can } = usePermissions();
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const canCreate = can("create");
   const canDispense = can("dispense");
+  const canAdjust = can("adjust");
+
+  const categoryMatch = location.pathname.match(/^\/category\/([^/]+)\/?$/);
+  const categoryId = categoryMatch ? categoryMatch[1] : null;
+  const isValidCategory = Boolean(categoryId && inventoryCategoryConfig[categoryId]);
+  const searchParams = new URLSearchParams(location.search);
+  const groupValue = searchParams.get("group");
+  const isGroupItemsRoute = isValidCategory && Boolean(groupValue && groupValue.trim());
+  const isStocktakeActive =
+    isGroupItemsRoute && canAdjust && searchParams.get("mode") === "stocktake";
+
+  const toggleStocktake = () => {
+    if (!canAdjust || !isGroupItemsRoute) return;
+    const nextParams = new URLSearchParams(location.search);
+    if (isStocktakeActive) {
+      nextParams.delete("mode");
+    } else {
+      onClearSearch?.();
+      nextParams.set("mode", "stocktake");
+    }
+    const nextSearch = nextParams.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: nextSearch ? `?${nextSearch}` : ""
+      },
+      { replace: true }
+    );
+  };
 
   return (
     <section
@@ -26,7 +67,11 @@ export default function ActionBar({
     >
       <div className="flex flex-wrap items-center gap-2">
         {canCreate ? (
-          <Button onClick={onOpenPurchase} leftIcon={<PlusIcon className="h-4 w-4" />}>
+          <Button
+            onClick={onOpenPurchase}
+            disabled={isStocktakeActive}
+            leftIcon={<PlusIcon className="h-4 w-4" />}
+          >
             Purchase
           </Button>
         ) : null}
@@ -34,15 +79,26 @@ export default function ActionBar({
           <Button
             variant="secondary"
             onClick={onOpenDispense}
+            disabled={isStocktakeActive}
             leftIcon={<DispenseIcon className="h-4 w-4" />}
           >
             Dispense
           </Button>
         ) : null}
+        {canAdjust && isGroupItemsRoute ? (
+          <Button
+            variant={isStocktakeActive ? "mint" : "secondary"}
+            onClick={toggleStocktake}
+            aria-pressed={isStocktakeActive}
+            leftIcon={<ListIcon className="h-4 w-4" />}
+          >
+            {isStocktakeActive ? "Exit Stocktake" : "Stocktake"}
+          </Button>
+        ) : null}
         <Button
           variant="secondary"
           onClick={onRefresh}
-          disabled={isRefreshing}
+          disabled={isRefreshing || isStocktakeActive}
           isLoading={isRefreshing}
           aria-label="Refresh inventory"
           title="Refresh inventory"
@@ -53,7 +109,7 @@ export default function ActionBar({
         </Button>
       </div>
 
-      {isSearchAvailable ? (
+      {isSearchAvailable && !isStocktakeActive ? (
         <div className="min-w-0 flex-1 sm:ms-auto sm:max-w-[420px]">
           <Input
             type="search"

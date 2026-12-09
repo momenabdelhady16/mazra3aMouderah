@@ -115,7 +115,7 @@
 
 ## Phase 3 — Automated Verification Gates (Backend)
 
-- [ ] **R1-P3-T1:** Author pure unit test suite for schemas, Unicode/NFC normalization, `toSafeDocId`, fixed-point math, and history events (`tests/unit/`)
+- [x] **R1-P3-T1:** Author pure unit test suite for schemas, Unicode/NFC normalization, `toSafeDocId`, fixed-point math, and history events (`tests/unit/`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `tests/unit/inventory-model.test.js` (create), `tests/unit/inventory-validation.test.js` (create), `tests/unit/inventory-history.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §2.1–§2.5, §5.1, §9.3 (#1)

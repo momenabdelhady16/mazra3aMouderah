@@ -3,11 +3,13 @@ import { Navigate, useLocation, useParams } from "react-router";
 import { useWorkspace } from "../components/layout/AppShell";
 import GroupTile from "../components/inventory/GroupTile";
 import ItemTile from "../components/inventory/ItemTile";
+import ItemHistoryDrawer from "../components/inventory/ItemHistoryDrawer";
 import Badge from "../components/ui/Badge";
 import Breadcrumb from "../components/ui/Breadcrumb";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import { AlertIcon, ListIcon, SearchIcon } from "../components/ui/Icons";
+import { usePermissions } from "../contexts/PermissionsContext";
 import { useRouteScrollMemory } from "../hooks/useRouteScrollMemory";
 import { useStaleFocusRefresh } from "../hooks/useStaleFocusRefresh";
 import { inventoryCategoryConfig } from "../models/inventoryModel";
@@ -106,12 +108,15 @@ function FlatSearchResults({
 }
 
 function CategoryGroupsView({ schema }) {
+  const { can } = usePermissions();
+  const canReports = can("reports");
   const {
     searchQuery,
     refreshToken,
     requestRefresh,
     finishRefresh,
     hasBlockingOverlay,
+    setHasBlockingOverlay,
     openDispense,
     openRestock,
     openEdit,
@@ -124,10 +129,19 @@ function CategoryGroupsView({ schema }) {
   const [searchState, setSearchState] = useState(EMPTY_FLAT_SEARCH);
   const [searchRetryToken, setSearchRetryToken] = useState(0);
   const [lastFetchedAt, setLastFetchedAt] = useState(null);
+  const [historyTarget, setHistoryTarget] = useState(null);
 
   const searchSeq = useRef(0);
   const normalizedQuery = normalizeText(searchQuery);
   const isSearching = normalizedQuery.length >= 2;
+
+  const isHistoryOpen = canReports && Boolean(historyTarget);
+
+  useEffect(() => {
+    if (!isHistoryOpen) return undefined;
+    setHasBlockingOverlay(true);
+    return () => setHasBlockingOverlay(false);
+  }, [isHistoryOpen, setHasBlockingOverlay]);
 
   useEffect(() => {
     document.title = `${schema.title} — Farm Manager's Inventory`;
@@ -255,9 +269,22 @@ function CategoryGroupsView({ schema }) {
           item: target,
           schema,
           onSuccess: (result) => applyMutation(target, result)
-        })
+        }),
+      ...(canReports
+        ? {
+            onHistory: (target) => setHistoryTarget({ item: target, schema })
+          }
+        : {})
     }),
-    [applyMutation, openDispense, openRestock, openEdit, openDelete, schema]
+    [
+      applyMutation,
+      openDispense,
+      openRestock,
+      openEdit,
+      openDelete,
+      schema,
+      canReports
+    ]
   );
 
   return (
@@ -327,17 +354,27 @@ function CategoryGroupsView({ schema }) {
           ) : null}
         </>
       )}
+
+      <ItemHistoryDrawer
+        isOpen={isHistoryOpen}
+        onClose={() => setHistoryTarget(null)}
+        item={historyTarget?.item ?? null}
+        schema={historyTarget?.schema ?? null}
+      />
     </div>
   );
 }
 
 function GroupItemsView({ schema, groupValue, routeKey }) {
+  const { can } = usePermissions();
+  const canReports = can("reports");
   const {
     searchQuery,
     refreshToken,
     requestRefresh,
     finishRefresh,
     hasBlockingOverlay,
+    setHasBlockingOverlay,
     openDispense,
     openRestock,
     openEdit,
@@ -364,10 +401,19 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
   const [searchState, setSearchState] = useState(EMPTY_FLAT_SEARCH);
   const [searchRetryToken, setSearchRetryToken] = useState(0);
   const [lastFetchedAt, setLastFetchedAt] = useState(null);
+  const [historyTarget, setHistoryTarget] = useState(null);
 
   const searchSeq = useRef(0);
   const normalizedQuery = normalizeText(searchQuery);
   const isSearching = normalizedQuery.length >= 2;
+
+  const isHistoryOpen = canReports && Boolean(historyTarget);
+
+  useEffect(() => {
+    if (!isHistoryOpen) return undefined;
+    setHasBlockingOverlay(true);
+    return () => setHasBlockingOverlay(false);
+  }, [isHistoryOpen, setHasBlockingOverlay]);
 
   const memory = useRouteScrollMemory(routeKey, {
     ready:
@@ -648,9 +694,22 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
           item: target,
           schema,
           onSuccess: (result) => applyMutation(target, result)
-        })
+        }),
+      ...(canReports
+        ? {
+            onHistory: (target) => setHistoryTarget({ item: target, schema })
+          }
+        : {})
     }),
-    [applyMutation, openDispense, openRestock, openEdit, openDelete, schema]
+    [
+      applyMutation,
+      openDispense,
+      openRestock,
+      openEdit,
+      openDelete,
+      schema,
+      canReports
+    ]
   );
 
   return (
@@ -829,6 +888,13 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
           ) : null}
         </>
       )}
+
+      <ItemHistoryDrawer
+        isOpen={isHistoryOpen}
+        onClose={() => setHistoryTarget(null)}
+        item={historyTarget?.item ?? null}
+        schema={historyTarget?.schema ?? null}
+      />
     </div>
   );
 }

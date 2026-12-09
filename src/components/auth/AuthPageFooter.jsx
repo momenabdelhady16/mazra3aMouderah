@@ -1,6 +1,12 @@
 /** Closing line below the sign-in workspace. */
 export default function AuthPageFooter({
-  copy
+  copyright = "© 2026 Farm Manager's Inventory. All rights reserved.",
+  footerLine = "Farm inventory portal"
 }) {
-  return <footer className="auth-footer flex justify-between gap-[15px] pt-[13px] text-[#e0e9df] text-[10px] max-[700px]:flex-col max-[700px]:gap-0.5 max-[700px]:pt-2.5 max-[700px]:text-center"><span>{copy.copyright}</span><span>{copy.footerLine}</span></footer>;
+  return (
+    <footer className="flex flex-col gap-0.5 pt-2.5 text-center text-[10px] text-[#e0e9df] sm:flex-row sm:justify-between sm:gap-[15px] sm:pt-[13px] sm:text-left">
+      <span>{copyright}</span>
+      <span>{footerLine}</span>
+    </footer>
+  );
 }

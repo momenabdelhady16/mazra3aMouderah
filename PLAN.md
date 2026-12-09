@@ -246,7 +246,7 @@
   - **Commit Message Template:** `feat(R2-P6-T2): build Reports page and print-optimized PDF table export`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R2-P6-T3:** Add automated release-readiness audit test (`tests/unit/release-readiness.test.js`) and execute static + Emulator pre-launch verification
+- [x] **R2-P6-T3 (`69feabc`):** Add automated release-readiness audit test (`tests/unit/release-readiness.test.js`) and execute static + Emulator pre-launch verification
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `tests/unit/release-readiness.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §4.2, §9.2, §9.3, §10

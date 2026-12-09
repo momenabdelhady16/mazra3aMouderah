@@ -72,7 +72,7 @@
 
 ## Phase 2 — Domain Models & Modular Services
 
-- [ ] **R1-P2-T1:** Implement pure validation/normalization/fixed-point math (`inventoryValidation.js`) and refactor 7-category schemas (`inventoryModel.js`)
+- [x] **R1-P2-T1:** Implement pure validation/normalization/fixed-point math (`inventoryValidation.js`) and refactor 7-category schemas (`inventoryModel.js`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `src/models/inventoryValidation.js` (create), `src/models/inventoryModel.js` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §2.1–§2.3, §5.1, §9.1

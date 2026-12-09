@@ -81,7 +81,7 @@
   - **Commit Message Template:** `feat(R1-P2-T1): add fixed-point validation helpers and canonical 7-category schemas`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P2-T2:** Refactor `inventoryHistoryModel.js` for all 6 R1+R2 event schemas and sortable/deterministic event IDs
+- [x] **R1-P2-T2:** Refactor `inventoryHistoryModel.js` for all 6 R1+R2 event schemas and sortable/deterministic event IDs
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `src/models/inventoryHistoryModel.js` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §1.3, §2.5, §9.1

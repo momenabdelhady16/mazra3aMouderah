@@ -1,17 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  deleteInventoryItem as deleteInventoryItemFromModel,
-  filterCategories,
-  formatCategoryCount,
-  getCategoryCounts,
-  getItemsByCategory
-} from "../models/inventoryModel";
-import {
-  createItem,
-  deleteItems,
-  listInventoryItems,
-  listInventoryTypes
-} from "../services/inventoryService";
+import { inventoryCategorySchemas } from "../models/inventoryModel";
+import { createItem, deleteItem } from "../services/inventoryCommands";
+import { getAllCategoryAvailableCounts } from "../services/inventoryQueries";
 
 function getCategoryIdFromHash() {
   const match = window.location.hash.match(/^#category\/(.+)$/);
@@ -21,6 +11,33 @@ function getCategoryIdFromHash() {
   } catch {
     return null;
   }
+}
+
+function buildCategories(counts) {
+  return inventoryCategorySchemas.map(schema => ({
+    ...schema,
+    availableCount: counts?.[schema.id] ?? 0
+  }));
+}
+
+function filterCategories(categories, searchTerm) {
+  const term = searchTerm.trim().toLowerCase();
+  if (!term) return categories;
+  return categories.filter(category =>
+    `${category.title} ${category.id}`.toLowerCase().includes(term)
+  );
+}
+
+function getItemsByCategory(items, categoryId) {
+  return categoryId ? items.filter(item => item.categoryId === categoryId) : items;
+}
+
+function removeItem(items, itemId) {
+  return items.filter(item => item.id !== itemId);
+}
+
+function formatCategoryCount(count) {
+  return `${count} ${count === 1 ? "category" : "categories"}`;
 }
 
 export function useInventoryController(user) {
@@ -45,32 +62,21 @@ export function useInventoryController(user) {
     setCategories([]);
     setItems([]);
 
-    const [typesResult, itemsResult] = await Promise.allSettled([
-      listInventoryTypes(),
-      listInventoryItems()
-    ]);
-    if (requestId !== loadSequence.current) return;
-
-    if (typesResult.status === "fulfilled") {
-      setCategories(typesResult.value);
-    } else {
+    try {
+      const counts = await getAllCategoryAvailableCounts();
+      if (requestId !== loadSequence.current) return;
+      setCategories(buildCategories(counts));
+    } catch (error) {
+      if (requestId !== loadSequence.current) return;
       setCategories([]);
-      const error = typesResult.reason;
-      console.error("Failed to load inventory type documents from Firestore", error);
-      setCategoriesError(error?.code || "inventory/types-load-failed");
+      console.error("Failed to load inventory categories from Firestore", error);
+      setCategoriesError(error?.code || "inventory/categories-load-failed");
+    } finally {
+      if (requestId === loadSequence.current) {
+        setIsLoadingCategories(false);
+        setIsLoadingItems(false);
+      }
     }
-
-    if (itemsResult.status === "fulfilled") {
-      setItems(itemsResult.value);
-    } else {
-      setItems([]);
-      const error = itemsResult.reason;
-      console.error("Failed to load inventory items from Firestore", error);
-      setItemsError(error?.code || "inventory/items-load-failed");
-    }
-    setIsLoadingCategories(false);
-    setIsLoadingItems(false);
-
   }, [user?.uid]);
 
   useEffect(() => {
@@ -86,17 +92,10 @@ export function useInventoryController(user) {
     };
   }, [refreshInventory]);
 
-  /*
-   * A retry always rereads both Firestore sources. Empty results are kept empty;
-   * errors are surfaced to the dashboard instead of being replaced by samples.
-   */
   const onRetryLoad = useCallback(() => {
     refreshInventory();
   }, [refreshInventory]);
 
-  /*
-   * Route state is intentionally separate from Firestore document state.
-   */
   useEffect(() => {
     const syncCategoryRoute = () => {
       setSelectedCategoryId(getCategoryIdFromHash());
@@ -114,8 +113,8 @@ export function useInventoryController(user) {
   }, [categories, isLoadingCategories, selectedCategoryId]);
 
   const visibleCategories = useMemo(
-    () => filterCategories(getCategoryCounts(items, categories), searchTerm),
-    [categories, items, searchTerm]
+    () => filterCategories(categories, searchTerm),
+    [categories, searchTerm]
   );
   const selectedCategory = useMemo(
     () => categories.find(category => category.id === selectedCategoryId) ?? null,
@@ -134,9 +133,15 @@ export function useInventoryController(user) {
   }, [refreshInventory]);
 
   const onDeleteItem = useCallback(async itemId => {
-    await deleteItems({ category: selectedCategoryId, itemIds: [itemId] });
-    setItems(currentItems => deleteInventoryItemFromModel(currentItems, itemId));
-  }, [selectedCategoryId]);
+    const target = items.find(item => item.id === itemId);
+    await deleteItem({
+      category: target?.categoryId ?? selectedCategoryId,
+      itemId,
+      reason: "Removed from inventory",
+      expectedLastEventId: target?.lastEventId ?? null
+    });
+    setItems(currentItems => removeItem(currentItems, itemId));
+  }, [items, selectedCategoryId]);
 
   const onViewAllClick = useCallback(() => {
     setSelectedCategoryId(null);

@@ -10,7 +10,7 @@
 
 ## Explicit Role & Model Routing
 - **Orchestrator (Main Session):** `Gemini 4 Carbon` — owns `PLAN.md`, delegates tasks, enforces gates, performs per-task Git commits.
-- **Implementer (`implementer` -> OpenCode CLI):** delegates authoring via `opencode run -m opencode/deepseek-v4.1-flash-free --variant high` to `opencode/deepseek-v4.1-flash-free` (`DeepSeek V4.1 Flash Free`, `--variant high`), then verifies scope and runs verification commands. Never runs `git commit` or `git push`.
+- **Implementer:** `Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)`
 - **Code Reviewer (`code-reviewer`):** `Gemini 4 Carbon` (or `Sonnet 5.5` when switched manually at major gates) — mandatory on every task diff.
 - **Security Auditor (`security-auditor`):** `Gemini 4 Carbon` (or `Opus` / `GPT-6.2 Sol` on OpenCode at security gates) — mandatory on every task touching `firestore.rules`, `firestore.indexes.json`, auth, RBAC, or transactions.
 
@@ -149,7 +149,7 @@
 
 ## Phase 4 — Release 1 UI Rebuild
 
-- [ ] **R1-P4-T1:** Set English LTR HTML/CSS baseline (`index.html`, `src/index.css`) and build accessible Tailwind UI primitives (`src/components/ui/`)
+- [x] **R1-P4-T1 (`41be016`):** Set English LTR HTML/CSS baseline (`index.html`, `src/index.css`) and build accessible Tailwind UI primitives (`src/components/ui/`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `index.html` (edit), `src/index.css` (edit), `src/components/ui/Icons.jsx` (create), `src/components/ui/Button.jsx` (create), `src/components/ui/Input.jsx` (create), `src/components/ui/Select.jsx` (create), `src/components/ui/Modal.jsx` (create), `src/components/ui/Badge.jsx` (create), `src/components/ui/Toast.jsx` (create), `src/components/ui/Breadcrumb.jsx` (create), `src/components/ui/EmptyState.jsx` (create), `src/components/shared/BrandMark.jsx` (delete)
   - **Spec Reference:** `PROJECT_SPECS.md` §8.1, §9.1; `DESIGN.md`; `.impeccable/design-full.md`
@@ -158,7 +158,7 @@
   - **Commit Message Template:** `feat(R1-P4-T1): establish English LTR design baseline and accessible Tailwind UI primitives`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P4-T2:** Build `AuthContext`, fail-closed `PermissionsContext`, `BrowserRouter` shell, and rebuilt `AuthView` (`/login`) preserving exact visual baseline
+- [x] **R1-P4-T2 (`e934d18`):** Build `AuthContext`, fail-closed `PermissionsContext`, `BrowserRouter` shell, and rebuilt `AuthView` (`/login`) preserving exact visual baseline
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/contexts/AuthContext.jsx` (create), `src/contexts/PermissionsContext.jsx` (create), `src/components/auth/AuthLoadingScreen.jsx` (edit), `src/components/auth/AuthHeader.jsx` (edit), `src/components/auth/LoginPanel.jsx` (edit), `src/components/auth/LoginForm.jsx` (edit), `src/components/auth/UsernameField.jsx` (delete, replaced by email `Input`), `src/components/auth/PasswordField.jsx` (edit), `src/components/auth/AuthAccountNote.jsx` (edit), `src/components/auth/AuthErrorMessage.jsx` (edit), `src/components/auth/AuthSubmitButton.jsx` (edit), `src/components/auth/FarmStoryPanel.jsx` (edit), `src/components/auth/AuthPageFooter.jsx` (edit), `src/components/auth/AuthStatePreview.jsx` (delete), `src/components/shared/LanguageToggle.jsx` (delete), `src/pages/LoginPage.jsx` (create), `src/views/AuthView.jsx` (delete)
   - **Spec Reference:** `PROJECT_SPECS.md` §3.1, §3.2, §6.1, §8.2; `DESIGN.md`
@@ -167,7 +167,7 @@
   - **Commit Message Template:** `feat(R1-P4-T2): implement AuthContext, fail-closed PermissionsContext, and exact-baseline LoginPage`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P4-T3:** Build `AppShell`, 3-level browse hierarchy (`/`, `/category/:categoryId`, `?group=`), visual status outlines, 3-scope Pipeline search, scroll restoration, and retire legacy controllers/views
+- [x] **R1-P4-T3 (`c8bf5d2`):** Build `AppShell`, 3-level browse hierarchy (`/`, `/category/:categoryId`, `?group=`), visual status outlines, 3-scope Pipeline search, scroll restoration, and retire legacy controllers/views
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `src/App.jsx` (edit), `src/hooks/useRouteScrollMemory.js` (create), `src/hooks/useStaleFocusRefresh.js` (create), `src/components/layout/AppShell.jsx` (create), `src/components/layout/Header.jsx` (create), `src/components/layout/ActionBar.jsx` (create), `src/components/inventory/CategoryCard.jsx` (create), `src/components/inventory/GroupTile.jsx` (create), `src/components/inventory/ItemTile.jsx` (create), `src/pages/HomePage.jsx` (create), `src/pages/CategoryPage.jsx` (create), `src/controllers/useAppController.js` (delete), `src/controllers/useAuthController.js` (delete), `src/controllers/useInventoryController.js` (delete), `src/views/InventoryDashboard.jsx` (delete), `src/components/inventory/Header.jsx` (delete), `src/components/inventory/NavBar.jsx` (delete), `src/components/inventory/CategoryTile.jsx` (delete), `src/components/inventory/CategoryInventoryPage.jsx` (delete), `src/components/inventory/AddItemModal.jsx` (delete), `src/components/shared/Icons.jsx` (delete)
   - **Spec Reference:** `PROJECT_SPECS.md` §6.1–§6.4, §8.1, §8.3, §9.1; `DESIGN.md`
@@ -176,7 +176,7 @@
   - **Commit Message Template:** `feat(R1-P4-T3): rebuild 3-level BrowserRouter inventory UI, Pipeline search, and scroll restoration`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P4-T4:** Build and wire transactional operation modals (Purchase + Duplicate-to-Restock, Restock, Dispense / `Dispense All`, Multi-Field `Edit` & Hard `Delete`)
+- [x] **R1-P4-T4 (`ad1d4e7`):** Build and wire transactional operation modals (Purchase + Duplicate-to-Restock, Restock, Dispense / `Dispense All`, Multi-Field `Edit` & Hard `Delete`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/components/inventory/PurchaseModal.jsx` (create), `src/components/inventory/RestockModal.jsx` (create), `src/components/inventory/DispenseModal.jsx` (create), `src/components/inventory/EditModal.jsx` (create), `src/components/inventory/DeleteConfirmModal.jsx` (create), `src/components/layout/AppShell.jsx` (edit), `src/pages/HomePage.jsx` (edit), `src/pages/CategoryPage.jsx` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §5.1, §5.3 (#1–#5), §8.1, §8.3; `DESIGN.md`
@@ -185,7 +185,7 @@
   - **Commit Message Template:** `feat(R1-P4-T4): add transactional Purchase, Restock, Dispense, Edit, and Delete modals`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P4-T5:** Build Per-User Activity Log (`/activity`) and Admin Single-Item History slide-over (`ItemHistoryDrawer`)
+- [x] **R1-P4-T5 (`13371ba`):** Build Per-User Activity Log (`/activity`) and Admin Single-Item History slide-over (`ItemHistoryDrawer`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/pages/ActivityPage.jsx` (create), `src/components/inventory/ItemHistoryDrawer.jsx` (create), `src/App.jsx` (edit), `src/pages/CategoryPage.jsx` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §1.2, §2.5, §3.2, §6.1, §9.1; `DESIGN.md`
@@ -203,8 +203,8 @@
 
 ## Phase 5 — Batch Stocktake
 
-- [ ] **R2-P5-T1:** Implement `submitStocktakeBatch` transactional command (max 100 rows, shared `stocktakeSessionId`, per-row concurrency isolation) & Emulator tests
-  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
+- [x] **R2-P5-T1 (`5ea5693`):** Implement `submitStocktakeBatch` transactional command (max 100 rows, shared `stocktakeSessionId`, per-row concurrency isolation) & Emulator tests
+  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/services/inventoryCommands.js` (edit), `tests/unit/stocktake-validation.test.js` (create), `tests/integration/stocktake-batch.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §5.3 (#6), §9.3
   - **Implementation Scope:** Add `submitStocktakeBatch` to `src/services/inventoryCommands.js`: enforce `1..100` changed-row cap (`inventory/stocktake-batch-limit-exceeded`), upfront all-or-nothing validation of every changed row (`quantity` matching locked `unit` step + mandatory trimmed `reason` `1..500` chars; `unit`, `cost`, and `minimumQuantity` never accepted), shared `stocktakeSessionId = "stk_" + generateSortableEventId()`, bounded concurrency pool (`10` parallel `runTransaction` calls) checking `(expectedLastEventId, expectedQuantity, expectedUnit)` per item, updating `updatedAt: serverTimestamp()`, writing `stocktake` events, and returning per-row `{ succeeded, conflicts, errors }`. Add unit and Emulator integration tests verifying `>100` cap, invalid-row upfront abort, partial concurrency conflict isolation, and unit-change rejection.
@@ -213,7 +213,7 @@
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
 - [ ] **R2-P5-T2:** Build inline Category Stocktake UI mode (`StocktakeBar`, inline tile quantity inputs, upfront validation & conflict retry UX)
-  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
+  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `src/components/inventory/StocktakeBar.jsx` (create), `src/components/inventory/ItemTile.jsx` (edit), `src/components/layout/ActionBar.jsx` (edit), `src/pages/CategoryPage.jsx` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §3.2, §5.3 (#6), §6.1, §6.4; `DESIGN.md`
   - **Implementation Scope:** Gate Stocktake mode on `can('adjust')`; switch `ItemTile`s in-place into pre-filled `Actual Quantity` inputs (`unit`, `cost`, and `minimumQuantity` locked read-only) with live `Delta` (`subQty(actual, recorded)`) badge and optional per-row reason override; build `StocktakeBar` with mandatory global `Session Reason`, changed-row counter (`X / 100`), `Save Stocktake`, and `Cancel`; keep user in Stocktake view with inline row errors if pre-commit validation fails; suppress background focus refresh while dirty; surface conflicted rows with live balances and `Retry Failed Rows` on partial concurrency conflicts.
@@ -229,7 +229,7 @@
 ## Phase 6 — Reports, Print/PDF Export & Pre-Launch Gate
 
 - [ ] **R2-P6-T1:** Implement `Africa/Cairo` DST-safe date boundaries, `collectionGroup('events')` report queries, `Pipeline aggregate` Spend KPIs & tests
-  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
+  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/models/reportDateRange.js` (create), `src/services/inventoryQueries.js` (edit), `tests/unit/report-date-range.test.js` (create), `tests/integration/reports-queries.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §4.2 (#30–#37), §7.1–§7.3, §9.3
   - **Implementation Scope:** Create `src/models/reportDateRange.js` using `Intl.DateTimeFormat` pinned to IANA `"Africa/Cairo"` (resolving dynamic `UTC+2` winter / `UTC+3` summer DST offsets, never hardcoded `+02:00`) for specific month, last 30d, 3m, 6m, and custom month-to-month (`<= 24` months). Extend `src/services/inventoryQueries.js` with `getReportEventsPage` (`collectionGroup('events')` hitting Indexes #30–#37), `getReportSummaryKpis` (server `db.pipeline().collectionGroup("events").aggregate(...)` computing `totalMovements`, `totalSpendEgp` strictly over `purchase` + `restock` excluding `edit`/`delete`, and per-`unit` `totalIn`/`totalOut`), and `getReportExportRows` (`MAX_EXPORT_ROWS = 2000`). Add unit tests for DST boundaries and Emulator integration tests across all 8 `{category, type, actorUid}` filter combinations.
@@ -238,7 +238,7 @@
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
 - [ ] **R2-P6-T2:** Build Reports page (`/reports`) and `@media print` multi-page Print/PDF table export
-  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
+  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `src/components/reports/ReportFilters.jsx` (create), `src/components/reports/ReportKpiBar.jsx` (create), `src/components/reports/ReportTable.jsx` (create), `src/components/reports/PrintableReportTable.jsx` (create), `src/pages/ReportsPage.jsx` (create), `src/App.jsx` (edit), `src/components/layout/ActionBar.jsx` (edit), `src/index.css` (edit print styles if needed)
   - **Spec Reference:** `PROJECT_SPECS.md` §6.1, §7.1–§7.3, §8.1; `DESIGN.md`
   - **Implementation Scope:** Gate `/reports` and top-bar `Reports` button strictly on `can('reports')`; build `ReportFilters` (multi-select op types, category, `/users` dropdown via `listUsersForReports()`, `Africa/Cairo` presets & custom month-to-month), `ReportKpiBar` (server-aggregated total movements, `purchase` + `restock` Spend `EGP` respecting `viewCost`, and per-unit totals), `ReportTable` (`occurredAt DESC` + `Load More`), and `PrintableReportTable` (`Print / Save as PDF` fetching up to `2,000` rows, displaying narrow-filter notice if `totalMovements > 2000`, formatting multi-page `@media print` table with repeating `thead`, `break-inside: avoid`, active filter metadata, and hidden app chrome; zero CSV).
@@ -247,7 +247,7 @@
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
 - [ ] **R2-P6-T3:** Add automated release-readiness audit test (`tests/unit/release-readiness.test.js`) and execute static + Emulator pre-launch verification
-  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
+  - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `tests/unit/release-readiness.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §4.2, §9.2, §9.3, §10
   - **Implementation Scope:** Create `tests/unit/release-readiness.test.js` programmatically verifying: (1) all 37 `firestore.indexes.json` indexes exist with `"density": "DENSE"`; (2) zero `onSnapshot` calls, zero `window.location.hash` routing, zero `mazra3a-language` / `VITE_ROOT_AUTH_EMAIL` strings, and zero hardcoded UIDs/emails/API keys exist across `src/`, `firestore.rules`, and `firestore.indexes.json`; and (3) `firestore.rules` is tracked and not gitignored.

@@ -8,6 +8,7 @@ import {
   DispenseIcon,
   ListIcon,
   PlusIcon,
+  PrintIcon,
   RefreshIcon,
   SearchIcon
 } from "../ui/Icons";
@@ -31,6 +32,8 @@ export default function ActionBar({
   const canCreate = can("create");
   const canDispense = can("dispense");
   const canAdjust = can("adjust");
+  const canReports = can("reports");
+  const isReportsRoute = location.pathname === "/reports";
 
   const categoryMatch = location.pathname.match(/^\/category\/([^/]+)\/?$/);
   const categoryId = categoryMatch ? categoryMatch[1] : null;
@@ -93,6 +96,17 @@ export default function ActionBar({
             leftIcon={<ListIcon className="h-4 w-4" />}
           >
             {isStocktakeActive ? "Exit Stocktake" : "Stocktake"}
+          </Button>
+        ) : null}
+        {canReports ? (
+          <Button
+            variant={isReportsRoute ? "mint" : "secondary"}
+            onClick={() => navigate("/reports")}
+            disabled={isStocktakeActive}
+            aria-current={isReportsRoute ? "page" : undefined}
+            leftIcon={<PrintIcon className="h-4 w-4" />}
+          >
+            Reports
           </Button>
         ) : null}
         <Button

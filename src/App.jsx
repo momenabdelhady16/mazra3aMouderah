@@ -6,6 +6,7 @@ import AppShell from "./components/layout/AppShell";
 import HomePage from "./pages/HomePage";
 import CategoryPage from "./pages/CategoryPage";
 import ActivityPage from "./pages/ActivityPage";
+import ReportsPage from "./pages/ReportsPage";
 import LoginPage from "./pages/LoginPage";
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
                 <Route index element={<HomePage />} />
                 <Route path="category/:categoryId" element={<CategoryPage />} />
                 <Route path="activity" element={<ActivityPage />} />
+                <Route path="reports" element={<ReportsPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

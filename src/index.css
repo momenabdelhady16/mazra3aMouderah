@@ -115,3 +115,79 @@
     }
   }
 }
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  header,
+  nav,
+  [aria-label="Inventory actions"],
+  .report-screen-only,
+  [data-toast-root],
+  body > div.fixed {
+    display: none !important;
+  }
+
+  main {
+    display: block !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  .report-print-root {
+    display: block !important;
+    color: #111111 !important;
+    background: #ffffff !important;
+  }
+
+  .report-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .report-print-table thead {
+    display: table-header-group;
+  }
+
+  .report-print-table tfoot {
+    display: table-footer-group;
+  }
+
+  .report-print-table th,
+  .report-print-table td {
+    border: 1px solid #9ca3af;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+    word-break: break-word;
+  }
+
+  .report-print-table th {
+    background: #f3f4f6 !important;
+    font-weight: 700;
+    color: #111111 !important;
+  }
+
+  .report-print-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

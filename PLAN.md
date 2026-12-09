@@ -237,7 +237,7 @@
   - **Commit Message Template:** `feat(R2-P6-T1): add Africa/Cairo DST report ranges, collectionGroup queries, and Pipeline Spend KPIs`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R2-P6-T2:** Build Reports page (`/reports`) and `@media print` multi-page Print/PDF table export
+- [x] **R2-P6-T2 (`db8ff16`):** Build Reports page (`/reports`) and `@media print` multi-page Print/PDF table export
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates)`
   - **Target Files:** `src/components/reports/ReportFilters.jsx` (create), `src/components/reports/ReportKpiBar.jsx` (create), `src/components/reports/ReportTable.jsx` (create), `src/components/reports/PrintableReportTable.jsx` (create), `src/pages/ReportsPage.jsx` (create), `src/App.jsx` (edit), `src/components/layout/ActionBar.jsx` (edit), `src/index.css` (edit print styles if needed)
   - **Spec Reference:** `PROJECT_SPECS.md` §6.1, §7.1–§7.3, §8.1; `DESIGN.md`

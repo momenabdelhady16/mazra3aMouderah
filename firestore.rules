@@ -12,8 +12,7 @@ service cloud.firestore {
       return request.auth != null
         && exists(userPath(request.auth.uid))
         && get(userPath(request.auth.uid)).data.get('disabled', true) == false
-        && get(userPath(request.auth.uid)).data.get('displayName', '') is string
-        && get(userPath(request.auth.uid)).data.displayName.size() > 0;
+        && isNonBlankStr(get(userPath(request.auth.uid)).data.get('displayName', ''), 120);
     }
 
     function hasPerm(u, p) {
@@ -230,6 +229,7 @@ service cloud.firestore {
         && validUnit(c, d.unit)
         && d.actorUid == request.auth.uid
         && d.actorName == get(userPath(request.auth.uid)).data.displayName
+        && isNonBlankStr(d.actorName, 120)
         && d.occurredAt == request.time;
     }
 

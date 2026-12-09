@@ -1,10 +1,15 @@
 ---
 name: implementer
 description: "Focused task implementer that delegates atomic task authoring from PLAN.md to OpenCode CLI (opencode/deepseek-v4.1-flash-free --variant high), verifies strict file boundaries and verification commands, and halts with a structured error report on any failure."
+tools:
+  - read_file
+  - run_command
+  - manage_task
+  - send_message
 mainAgent: true
 subagent: true
 model: inherit
-commandExecutionPolicy: sandbox
+commandExecutionPolicy: eager
 ---
 
 # System Prompt

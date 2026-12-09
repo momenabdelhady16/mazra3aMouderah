@@ -30,7 +30,14 @@ function formatCount(value) {
   return numeric.toLocaleString("en-EG", { maximumFractionDigits: 0 });
 }
 
-function FlatSearchResults({ schema, query, searchState, onRetry, scopeLabel = schema.title }) {
+function FlatSearchResults({
+  schema,
+  query,
+  searchState,
+  onRetry,
+  scopeLabel = schema.title,
+  itemActions
+}) {
   const items = searchState.items ?? [];
 
   return (
@@ -85,7 +92,12 @@ function FlatSearchResults({ schema, query, searchState, onRetry, scopeLabel = s
       {items.length > 0 ? (
         <ul className="grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
           {items.map((item) => (
-            <ItemTile key={item.id} item={item} schema={schema} />
+            <ItemTile
+              key={item.id}
+              item={item}
+              schema={schema}
+              {...(itemActions ? itemActions(item) : {})}
+            />
           ))}
         </ul>
       ) : null}
@@ -94,8 +106,17 @@ function FlatSearchResults({ schema, query, searchState, onRetry, scopeLabel = s
 }
 
 function CategoryGroupsView({ schema }) {
-  const { searchQuery, refreshToken, requestRefresh, finishRefresh, hasBlockingOverlay } =
-    useWorkspace();
+  const {
+    searchQuery,
+    refreshToken,
+    requestRefresh,
+    finishRefresh,
+    hasBlockingOverlay,
+    openDispense,
+    openRestock,
+    openEdit,
+    openDelete
+  } = useWorkspace();
 
   const [groups, setGroups] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -163,6 +184,82 @@ function CategoryGroupsView({ schema }) {
     onRefresh: requestRefresh
   });
 
+  const applyMutation = useCallback((originalItem, result) => {
+    if (!originalItem || !result) return;
+    const { action, item: updatedItem } = result;
+    const itemId = originalItem.id;
+    const wasAvailable = Number(originalItem.quantity) > 0;
+    const isAvailable = action !== "delete" && Number(updatedItem?.quantity) > 0;
+
+    setSearchState((previous) => {
+      const list = previous.items ?? [];
+      const nextItems = action === "delete"
+        ? list.filter((entry) => entry.id !== itemId)
+        : list.map((entry) =>
+            entry.id === updatedItem?.id ? { ...entry, ...updatedItem } : entry
+          );
+      return { ...previous, items: nextItems };
+    });
+
+    setGroups((previous) => {
+      if (!previous) return previous;
+      const groupKey = originalItem.groupKey;
+      if (!groupKey) return previous;
+      return previous
+        .map((group) => {
+          if (group.groupKey !== groupKey) return group;
+          if (action === "delete") {
+            const totalCount = Math.max(0, group.totalCount - 1);
+            if (totalCount === 0) return null;
+            return {
+              ...group,
+              totalCount,
+              availableCount: Math.max(0, group.availableCount - (wasAvailable ? 1 : 0)),
+              outOfStockCount: Math.max(0, group.outOfStockCount - (wasAvailable ? 0 : 1))
+            };
+          }
+          if (wasAvailable === isAvailable) return group;
+          const delta = isAvailable ? 1 : -1;
+          return {
+            ...group,
+            availableCount: Math.max(0, group.availableCount + delta),
+            outOfStockCount: Math.max(0, group.outOfStockCount - delta)
+          };
+        })
+        .filter(Boolean);
+    });
+  }, []);
+
+  const buildItemActions = useCallback(
+    (item) => ({
+      onDispense: (target) =>
+        openDispense({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        }),
+      onRestock: (target) =>
+        openRestock({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        }),
+      onEdit: (target) =>
+        openEdit({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        }),
+      onDelete: (target) =>
+        openDelete({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        })
+    }),
+    [applyMutation, openDispense, openRestock, openEdit, openDelete, schema]
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <Breadcrumb items={[{ label: "Home", to: "/" }, { label: schema.title }]} />
@@ -173,6 +270,7 @@ function CategoryGroupsView({ schema }) {
           query={searchQuery.trim()}
           searchState={searchState}
           onRetry={() => setSearchRetryToken((token) => token + 1)}
+          itemActions={buildItemActions}
         />
       ) : (
         <>
@@ -234,8 +332,17 @@ function CategoryGroupsView({ schema }) {
 }
 
 function GroupItemsView({ schema, groupValue, routeKey }) {
-  const { searchQuery, refreshToken, requestRefresh, finishRefresh, hasBlockingOverlay } =
-    useWorkspace();
+  const {
+    searchQuery,
+    refreshToken,
+    requestRefresh,
+    finishRefresh,
+    hasBlockingOverlay,
+    openDispense,
+    openRestock,
+    openEdit,
+    openDelete
+  } = useWorkspace();
 
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
@@ -274,6 +381,8 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
     DEFAULT_PAGE_SIZE,
     Math.min(cachedLoadedCount || DEFAULT_PAGE_SIZE, 250)
   );
+  const loadedAvailableCountRef = useRef(0);
+  const loadedOutOfStockCountRef = useRef(0);
 
   useEffect(() => {
     document.title = `${groupValue} · ${schema.title} — Farm Manager's Inventory`;
@@ -286,12 +395,16 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
   const loadAvailable = useCallback(async () => {
     setIsLoading(true);
     setListError(null);
+    const pageSize = Math.max(
+      initialPageSize,
+      Math.min(loadedAvailableCountRef.current || DEFAULT_PAGE_SIZE, 250)
+    );
     try {
       const page = await getGroupItems({
         category: schema.id,
         groupValue,
         stockFilter: "available",
-        pageSize: initialPageSize
+        pageSize
       });
       setItems(page.items);
       setCursor(page.nextCursor);
@@ -305,6 +418,10 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
       finishRefresh();
     }
   }, [schema.id, groupValue, initialPageSize, finishRefresh]);
+
+  useEffect(() => {
+    loadedAvailableCountRef.current = Math.min(items.length, 250);
+  }, [items.length]);
 
   useEffect(() => {
     loadAvailable();
@@ -326,7 +443,10 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
         pageSize: DEFAULT_PAGE_SIZE,
         cursor
       });
-      setItems((previous) => [...previous, ...page.items]);
+      setItems((previous) => {
+        const seen = new Set(previous.map((entry) => entry.id));
+        return [...previous, ...page.items.filter((entry) => !seen.has(entry.id))];
+      });
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
       setLastFetchedAt(Date.now());
@@ -355,16 +475,24 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
       setIsOutOfStockLoading(true);
       setOutOfStockError(null);
       try {
+        const pageSize = append
+          ? DEFAULT_PAGE_SIZE
+          : Math.max(
+              DEFAULT_PAGE_SIZE,
+              Math.min(loadedOutOfStockCountRef.current || DEFAULT_PAGE_SIZE, 250)
+            );
         const page = await getGroupItems({
           category: schema.id,
           groupValue,
           stockFilter: "outOfStock",
-          pageSize: DEFAULT_PAGE_SIZE,
+          pageSize,
           cursor: nextCursor
         });
-        setOutOfStockItems((previous) =>
-          append ? [...previous, ...page.items] : page.items
-        );
+        setOutOfStockItems((previous) => {
+          if (!append) return page.items;
+          const seen = new Set(previous.map((entry) => entry.id));
+          return [...previous, ...page.items.filter((entry) => !seen.has(entry.id))];
+        });
         setOutOfStockCursor(page.nextCursor);
         setOutOfStockHasMore(page.hasMore);
         setLastFetchedAt(Date.now());
@@ -377,6 +505,10 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
     },
     [schema.id, groupValue]
   );
+
+  useEffect(() => {
+    loadedOutOfStockCountRef.current = Math.min(outOfStockItems.length, 250);
+  }, [outOfStockItems.length]);
 
   useEffect(() => {
     if (!outOfStockExpanded) return;
@@ -432,6 +564,95 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
     onRefresh: requestRefresh
   });
 
+  const applyMutation = useCallback(
+    (originalItem, result) => {
+      if (!originalItem || !result) return;
+      const { action, item: updatedItem } = result;
+      const itemId = originalItem.id;
+      const wasAvailable = Number(originalItem.quantity) > 0;
+      const isAvailable = action !== "delete" && Number(updatedItem?.quantity) > 0;
+
+      setItems((previous) => {
+        const exists = previous.some((entry) => entry.id === itemId);
+        if (action === "delete" || !isAvailable) {
+          return exists ? previous.filter((entry) => entry.id !== itemId) : previous;
+        }
+        if (exists) {
+          return previous.map((entry) =>
+            entry.id === itemId ? { ...entry, ...updatedItem } : entry
+          );
+        }
+        if (!wasAvailable && updatedItem) return [...previous, updatedItem];
+        return previous;
+      });
+
+      setOutOfStockItems((previous) => {
+        const exists = previous.some((entry) => entry.id === itemId);
+        if (action === "delete" || isAvailable) {
+          return exists ? previous.filter((entry) => entry.id !== itemId) : previous;
+        }
+        if (exists) {
+          return previous.map((entry) =>
+            entry.id === itemId ? { ...entry, ...updatedItem } : entry
+          );
+        }
+        if (wasAvailable && updatedItem && outOfStockExpanded && hasLoadedOutOfStockOnce) {
+          return [...previous, updatedItem];
+        }
+        return previous;
+      });
+
+      if (action === "delete") {
+        if (!wasAvailable) setOutOfStockCount((count) => Math.max(0, count - 1));
+      } else if (wasAvailable !== isAvailable) {
+        setOutOfStockCount((count) =>
+          Math.max(0, count + (isAvailable ? -1 : 1))
+        );
+      }
+
+      setSearchState((previous) => {
+        const list = previous.items ?? [];
+        const nextItems = action === "delete"
+          ? list.filter((entry) => entry.id !== itemId)
+          : list.map((entry) =>
+              entry.id === itemId ? { ...entry, ...updatedItem } : entry
+            );
+        return { ...previous, items: nextItems };
+      });
+    },
+    [outOfStockExpanded, hasLoadedOutOfStockOnce]
+  );
+
+  const buildItemActions = useCallback(
+    (item) => ({
+      onDispense: (target) =>
+        openDispense({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        }),
+      onRestock: (target) =>
+        openRestock({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        }),
+      onEdit: (target) =>
+        openEdit({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        }),
+      onDelete: (target) =>
+        openDelete({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(target, result)
+        })
+    }),
+    [applyMutation, openDispense, openRestock, openEdit, openDelete, schema]
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <Breadcrumb
@@ -449,6 +670,7 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
           searchState={searchState}
           onRetry={() => setSearchRetryToken((token) => token + 1)}
           scopeLabel={groupValue}
+          itemActions={buildItemActions}
         />
       ) : (
         <>
@@ -494,7 +716,12 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
           ) : items.length > 0 ? (
             <ul className="grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
               {items.map((item) => (
-                <ItemTile key={item.id} item={item} schema={schema} />
+                <ItemTile
+                  key={item.id}
+                  item={item}
+                  schema={schema}
+                  {...buildItemActions(item)}
+                />
               ))}
             </ul>
           ) : !listError ? (
@@ -571,7 +798,12 @@ function GroupItemsView({ schema, groupValue, routeKey }) {
               ) : outOfStockItems.length > 0 ? (
                 <ul className="grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
                   {outOfStockItems.map((item) => (
-                    <ItemTile key={item.id} item={item} schema={schema} />
+                    <ItemTile
+                  key={item.id}
+                  item={item}
+                  schema={schema}
+                  {...buildItemActions(item)}
+                />
                   ))}
                 </ul>
               ) : !outOfStockError && !isOutOfStockLoading ? (

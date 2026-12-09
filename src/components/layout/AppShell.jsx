@@ -9,6 +9,11 @@ import {
 import { Outlet, useLocation } from "react-router";
 import Header from "./Header";
 import ActionBar from "./ActionBar";
+import PurchaseModal from "../inventory/PurchaseModal";
+import DispenseModal from "../inventory/DispenseModal";
+import RestockModal from "../inventory/RestockModal";
+import EditModal from "../inventory/EditModal";
+import DeleteConfirmModal from "../inventory/DeleteConfirmModal";
 import { inventoryCategoryConfig } from "../../models/inventoryModel";
 import { normalizeText } from "../../models/inventoryValidation";
 
@@ -35,6 +40,7 @@ export default function AppShell() {
   const [refreshToken, setRefreshToken] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasBlockingOverlay, setHasBlockingOverlay] = useState(false);
+  const [activeModal, setActiveModal] = useState(null);
 
   const routeKey = `${location.pathname}${location.search}`;
 
@@ -59,6 +65,40 @@ export default function AppShell() {
     setSearchQuery("");
   }, []);
 
+  const openPurchase = useCallback(
+    (options = {}) => setActiveModal({ type: "purchase", ...options }),
+    []
+  );
+  const openDispense = useCallback(
+    (options = {}) => setActiveModal({ type: "dispense", ...options }),
+    []
+  );
+  const openRestock = useCallback(
+    (options = {}) => setActiveModal({ type: "restock", ...options }),
+    []
+  );
+  const openEdit = useCallback(
+    (options = {}) => setActiveModal({ type: "edit", ...options }),
+    []
+  );
+  const openDelete = useCallback(
+    (options = {}) => setActiveModal({ type: "delete", ...options }),
+    []
+  );
+  const closeModal = useCallback(() => setActiveModal(null), []);
+
+  useEffect(() => {
+    setHasBlockingOverlay(Boolean(activeModal));
+  }, [activeModal]);
+
+  const completeModal = useCallback(
+    (result) => {
+      activeModal?.onSuccess?.(result);
+      requestRefresh();
+    },
+    [activeModal, requestRefresh]
+  );
+
   const groupValue = new URLSearchParams(location.search).get("group");
   const categoryMatch = location.pathname.match(/^\/category\/([^/]+)\/?$/);
   const categorySchema = categoryMatch ? inventoryCategoryConfig[categoryMatch[1]] : null;
@@ -82,9 +122,25 @@ export default function AppShell() {
       requestRefresh,
       finishRefresh,
       hasBlockingOverlay,
-      setHasBlockingOverlay
+      setHasBlockingOverlay,
+      openPurchase,
+      openDispense,
+      openRestock,
+      openEdit,
+      openDelete
     }),
-    [searchQuery, refreshToken, requestRefresh, finishRefresh, hasBlockingOverlay]
+    [
+      searchQuery,
+      refreshToken,
+      requestRefresh,
+      finishRefresh,
+      hasBlockingOverlay,
+      openPurchase,
+      openDispense,
+      openRestock,
+      openEdit,
+      openDelete
+    ]
   );
 
   return (
@@ -101,9 +157,66 @@ export default function AppShell() {
             searchPlaceholder={searchPlaceholder}
             searchHint={searchHint}
             isSearchAvailable={isInventoryRoute}
+            onOpenPurchase={() => openPurchase()}
+            onOpenDispense={() => openDispense()}
           />
           <Outlet />
         </main>
+
+        {activeModal?.type === "purchase" ? (
+          <PurchaseModal
+            isOpen
+            onClose={closeModal}
+            onSuccess={completeModal}
+            initialCategoryId={categorySchema?.id ?? ""}
+            initialGroupValue={groupValue ?? ""}
+          />
+        ) : null}
+
+        {activeModal?.type === "dispense" ? (
+          <DispenseModal
+            key={activeModal.item?.id ?? "picker"}
+            isOpen
+            onClose={closeModal}
+            onSuccess={completeModal}
+            initialItem={activeModal.item ?? null}
+            initialSchema={activeModal.schema ?? null}
+            initialCategoryId={categorySchema?.id ?? ""}
+          />
+        ) : null}
+
+        {activeModal?.type === "restock" && activeModal.item && activeModal.schema ? (
+          <RestockModal
+            key={activeModal.item.id}
+            isOpen
+            onClose={closeModal}
+            onSuccess={completeModal}
+            item={activeModal.item}
+            schema={activeModal.schema}
+          />
+        ) : null}
+
+        {activeModal?.type === "edit" && activeModal.item && activeModal.schema ? (
+          <EditModal
+            key={activeModal.item.id}
+            isOpen
+            onClose={closeModal}
+            onSuccess={completeModal}
+            item={activeModal.item}
+            schema={activeModal.schema}
+          />
+        ) : null}
+
+        {activeModal?.type === "delete" && activeModal.item && activeModal.schema ? (
+          <DeleteConfirmModal
+            key={activeModal.item.id}
+            isOpen
+            onClose={closeModal}
+            onSuccess={completeModal}
+            item={activeModal.item}
+            schema={activeModal.schema}
+          />
+        ) : null}
       </div>
     </WorkspaceContext.Provider>
   );

@@ -19,8 +19,17 @@ const EMPTY_SEARCH = {
 };
 
 export default function HomePage() {
-  const { searchQuery, refreshToken, requestRefresh, finishRefresh, hasBlockingOverlay } =
-    useWorkspace();
+  const {
+    searchQuery,
+    refreshToken,
+    requestRefresh,
+    finishRefresh,
+    hasBlockingOverlay,
+    openDispense,
+    openRestock,
+    openEdit,
+    openDelete
+  } = useWorkspace();
 
   const [counts, setCounts] = useState(null);
   const [countsError, setCountsError] = useState(null);
@@ -100,6 +109,70 @@ export default function HomePage() {
 
   const retrySearch = () => setSearchRetryToken((token) => token + 1);
 
+  const applyMutation = useCallback(
+    (schemaId, originalItem, result) => {
+      if (!schemaId || !originalItem || !result) return;
+      const { action, item: updatedItem } = result;
+
+      setCounts((previous) => {
+        if (!previous) return previous;
+        const wasAvailable = Number(originalItem.quantity) > 0;
+        const isAvailable = action !== "delete" && Number(updatedItem?.quantity) > 0;
+        if (wasAvailable === isAvailable) return previous;
+        const current = previous[schemaId] ?? 0;
+        return {
+          ...previous,
+          [schemaId]: Math.max(0, current + (isAvailable ? 1 : -1))
+        };
+      });
+
+      setSearchState((previous) => {
+        const list = previous.results[schemaId];
+        if (!list) return previous;
+        const nextList = action === "delete"
+          ? list.filter((entry) => entry.id !== originalItem.id)
+          : list.map((entry) =>
+              entry.id === updatedItem?.id ? { ...entry, ...updatedItem } : entry
+            );
+        return {
+          ...previous,
+          results: { ...previous.results, [schemaId]: nextList }
+        };
+      });
+    },
+    []
+  );
+
+  const buildItemActions = useCallback(
+    (schema) => ({
+      onDispense: (target) =>
+        openDispense({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(schema.id, target, result)
+        }),
+      onRestock: (target) =>
+        openRestock({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(schema.id, target, result)
+        }),
+      onEdit: (target) =>
+        openEdit({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(schema.id, target, result)
+        }),
+      onDelete: (target) =>
+        openDelete({
+          item: target,
+          schema,
+          onSuccess: (result) => applyMutation(schema.id, target, result)
+        })
+    }),
+    [applyMutation, openDispense, openRestock, openEdit, openDelete]
+  );
+
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
       {isSearching ? (
@@ -172,7 +245,12 @@ export default function HomePage() {
                   </div>
                   <ul className="grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
                     {items.map((item) => (
-                      <ItemTile key={`${schema.id}:${item.id}`} item={item} schema={schema} />
+                      <ItemTile
+                        key={`${schema.id}:${item.id}`}
+                        item={item}
+                        schema={schema}
+                        {...buildItemActions(schema)}
+                      />
                     ))}
                   </ul>
                 </section>

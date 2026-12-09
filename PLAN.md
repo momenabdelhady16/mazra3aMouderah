@@ -56,7 +56,7 @@
   - **Commit Message Template:** `feat(R1-P1-T4): add 37 dense Firestore Enterprise indexes manifest`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P1-T5:** Author complete `firestore.rules` (fail-closed `/users/{uid}`, anti-spoofing, bidirectional coupling & `Rules v2` event read boundary)
+- [x] **R1-P1-T5:** Author complete `firestore.rules` (fail-closed `/users/{uid}`, anti-spoofing, bidirectional coupling & `Rules v2` event read boundary)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `firestore.rules` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §2.3–§2.5, §3.2, §3.3

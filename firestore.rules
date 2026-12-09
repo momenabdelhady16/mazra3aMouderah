@@ -1,0 +1,386 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== User lookup & fail-closed RBAC =====
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function activeUser() {
+      return request.auth != null
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.get('disabled', true) == false
+        && get(userPath(request.auth.uid)).data.get('displayName', '') is string
+        && get(userPath(request.auth.uid)).data.displayName.size() > 0;
+    }
+
+    function hasPerm(u, p) {
+      return u.get('isRoot', false) == true || p in u.get('permissions', []);
+    }
+
+    function can(op) {
+      return activeUser()
+        && hasPerm(get(userPath(request.auth.uid)).data, 'read')
+        && hasPerm(get(userPath(request.auth.uid)).data, op);
+    }
+
+    // ===== Categories & schemas =====
+    function isCategory(c) {
+      return c in ['seeds', 'seedlings', 'medicines', 'pesticides',
+                   'fertilizers', 'equipment', 'agricultural_supplies'];
+    }
+
+    function identityFields(c) {
+      return (c == 'seeds' || c == 'seedlings') ? ['type', 'strain']
+        : c == 'medicines' ? ['tradeName', 'activeIngredient', 'concentration']
+        : (c == 'pesticides' || c == 'fertilizers') ? ['specialty', 'activeIngredient']
+        : c == 'equipment' ? ['type', 'model']
+        : c == 'agricultural_supplies' ? ['type', 'property']
+        : [];
+    }
+
+    function validUnit(c, u) {
+      return c == 'seeds' ? u == 'kg'
+        : c == 'seedlings' ? u == 'seedling'
+        : c == 'medicines' ? u in ['g', 'pack', 'l']
+        : (c == 'pesticides' || c == 'fertilizers') ? u in ['kg', 'l']
+        : c == 'equipment' ? u == 'eq'
+        : c == 'agricultural_supplies' ? u == 'piece'
+        : false;
+    }
+
+    // ===== Numeric & string validators =====
+    function isNum(v) {
+      return v is number && v >= 0 && v <= 1000000000;
+    }
+
+    function isNonBlankStr(v, maxLen) {
+      return v is string && v.size() > 0 && v.size() <= maxLen
+        && v.trim().size() > 0;
+    }
+
+    function isIntegerUnit(u) {
+      return u in ['seedling', 'pack', 'eq', 'piece'];
+    }
+
+    function validStep(v, u) {
+      return isNum(v) && (isIntegerUnit(u)
+        ? math.abs(v - math.round(v)) < 0.000001
+        : math.abs((v * 100) - math.round(v * 100)) < 0.0001);
+    }
+
+    function validMoney(v) {
+      return isNum(v) && math.abs((v * 100) - math.round(v * 100)) < 0.0001;
+    }
+
+    // ===== Item document helpers =====
+    function identityOk(c, d) {
+      return (c == 'seeds' || c == 'seedlings')
+          ? (isNonBlankStr(d.get('type', ''), 120) && isNonBlankStr(d.get('strain', ''), 120))
+        : c == 'medicines'
+          ? (isNonBlankStr(d.get('tradeName', ''), 120)
+             && isNonBlankStr(d.get('activeIngredient', ''), 120)
+             && isNonBlankStr(d.get('concentration', ''), 120))
+        : (c == 'pesticides' || c == 'fertilizers')
+          ? (isNonBlankStr(d.get('specialty', ''), 120) && isNonBlankStr(d.get('activeIngredient', ''), 120))
+        : c == 'equipment'
+          ? (isNonBlankStr(d.get('type', ''), 120) && isNonBlankStr(d.get('model', ''), 120))
+        : c == 'agricultural_supplies'
+          ? (isNonBlankStr(d.get('type', ''), 120) && isNonBlankStr(d.get('property', ''), 120))
+        : false;
+    }
+
+    function allowedItemKeys(c) {
+      return identityFields(c).concat(['groupKey', 'sortKey', 'searchText', 'quantity',
+        'unit', 'cost', 'minimumQuantity', 'updatedAt', 'lastEventId', 'lastOp']);
+    }
+
+    function requiredItemKeys(c) {
+      return identityFields(c).concat(['groupKey', 'sortKey', 'searchText', 'quantity',
+        'unit', 'cost', 'minimumQuantity', 'updatedAt', 'lastEventId']);
+    }
+
+    function validItem(c, d) {
+      return isCategory(c)
+        && d.keys().hasOnly(allowedItemKeys(c))
+        && d.keys().hasAll(requiredItemKeys(c))
+        && identityOk(c, d)
+        && isNonBlankStr(d.groupKey, 120)
+        && isNonBlankStr(d.sortKey, 250)
+        && isNonBlankStr(d.searchText, 400)
+        && validUnit(c, d.unit)
+        && validStep(d.quantity, d.unit)
+        && validStep(d.minimumQuantity, d.unit)
+        && validMoney(d.cost)
+        && d.updatedAt is timestamp
+        && d.lastEventId is string && d.lastEventId.size() > 0 && d.lastEventId.size() <= 120
+        && (!('lastOp' in d) || d.lastOp in ['restock', 'dispense', 'edit', 'stocktake']);
+    }
+
+    // ===== Coupling paths =====
+    function itemPath(c, itemId) {
+      return /databases/$(database)/documents/$(c)/$(itemId);
+    }
+
+    function evAfter(c, id) {
+      return getAfter(/databases/$(database)/documents/inventoryHistory/$(c)/events/$(id)).data;
+    }
+
+    function createHasEvent(c, itemId, d) {
+      let e = evAfter(c, d.lastEventId);
+      return e.type == 'purchase'
+        && e.itemId == itemId
+        && e.unit == d.unit
+        && e.occurredAt == request.time
+        && e.quantityAdded == d.quantity
+        && e.unitCost == d.cost
+        && e.after == d.quantity
+        && math.abs(e.movementTotal - (d.quantity * d.cost)) <= 0.005;
+    }
+
+    function deleteHasEvent(c, itemId) {
+      let e = evAfter(c, 'del_' + resource.data.lastEventId);
+      return e.type == 'delete'
+        && e.itemId == itemId
+        && e.occurredAt == request.time
+        && e.unit == resource.data.unit
+        && e.deletedQuantity == resource.data.quantity
+        && e.unitCost == resource.data.cost
+        && e.itemSnapshot.keys().hasOnly(['category', 'itemId', 'itemLabel', 'unit',
+             'quantity', 'cost', 'reason'])
+        && e.itemSnapshot.category == c
+        && e.itemSnapshot.itemId == itemId
+        && e.itemSnapshot.itemLabel == e.itemLabel
+        && e.itemSnapshot.unit == resource.data.unit
+        && e.itemSnapshot.quantity == resource.data.quantity
+        && e.itemSnapshot.cost == resource.data.cost
+        && e.itemSnapshot.reason == e.reason;
+    }
+
+    function validUpdate(c, itemId) {
+      let n = request.resource.data;
+      let o = resource.data;
+      let ch = n.diff(o).affectedKeys();
+      let e = evAfter(c, n.get('lastEventId', ''));
+      return !ch.hasAny(identityFields(c).concat(['groupKey', 'sortKey', 'searchText']))
+        && n.lastEventId != o.lastEventId
+        && e.itemId == itemId
+        && e.occurredAt == request.time
+        && e.unit == n.unit
+        && (
+          n.lastOp == 'restock'
+            ? (can('restock')
+               && n.updatedAt == request.time
+               && o.quantity <= o.minimumQuantity
+               && n.quantity > o.quantity
+               && ch.hasOnly(['quantity', 'cost', 'updatedAt', 'lastOp', 'lastEventId'])
+               && e.type == 'restock'
+               && e.before == o.quantity
+               && e.after == n.quantity
+               && math.abs((n.quantity - o.quantity) - e.quantityAdded) < 0.000001
+               && e.unitCost == n.cost
+               && math.abs(e.movementTotal - (e.quantityAdded * e.unitCost)) <= 0.005)
+          : n.lastOp == 'dispense'
+            ? (can('dispense')
+               && n.updatedAt == request.time
+               && n.quantity < o.quantity
+               && ch.hasOnly(['quantity', 'updatedAt', 'lastOp', 'lastEventId'])
+               && e.type == 'dispense'
+               && e.before == o.quantity
+               && e.after == n.quantity
+               && math.abs((o.quantity - n.quantity) - e.quantityDispensed) < 0.000001)
+          : n.lastOp == 'edit'
+            ? (can('edit')
+               && n.updatedAt == o.updatedAt
+               && ch.hasOnly(['quantity', 'cost', 'minimumQuantity', 'unit', 'lastOp', 'lastEventId'])
+               && ch.hasAny(['quantity', 'cost', 'minimumQuantity', 'unit'])
+               && e.type == 'edit'
+               && e.before == {'quantity': o.quantity, 'cost': o.cost,
+                    'minimumQuantity': o.minimumQuantity, 'unit': o.unit}
+               && e.after == {'quantity': n.quantity, 'cost': n.cost,
+                    'minimumQuantity': n.minimumQuantity, 'unit': n.unit}
+               && e.before != e.after)
+          : n.lastOp == 'stocktake'
+            ? (can('adjust')
+               && n.updatedAt == request.time
+               && n.quantity != o.quantity
+               && ch.hasOnly(['quantity', 'updatedAt', 'lastOp', 'lastEventId'])
+               && e.type == 'stocktake'
+               && e.before == o.quantity
+               && e.after == n.quantity
+               && math.abs(e.delta - (n.quantity - o.quantity)) < 0.000001)
+          : false
+        );
+    }
+
+    // ===== History event schema & reverse coupling =====
+    function historyBaseKeys() {
+      return ['category', 'itemId', 'itemLabel', 'unit', 'type', 'actorUid',
+              'actorName', 'occurredAt'];
+    }
+
+    function validHistoryCommon(c, d) {
+      return activeUser()
+        && isCategory(c)
+        && d.category == c
+        && isNonBlankStr(d.itemId, 1500)
+        && isNonBlankStr(d.itemLabel, 400)
+        && validUnit(c, d.unit)
+        && d.actorUid == request.auth.uid
+        && d.actorName == get(userPath(request.auth.uid)).data.displayName
+        && d.occurredAt == request.time;
+    }
+
+    function reverseCoupling(c, eventId, etype) {
+      return exists(itemPath(c, request.resource.data.itemId))
+        && existsAfter(itemPath(c, request.resource.data.itemId))
+        && get(itemPath(c, request.resource.data.itemId)).data.lastEventId != eventId
+        && getAfter(itemPath(c, request.resource.data.itemId)).data.lastEventId == eventId
+        && getAfter(itemPath(c, request.resource.data.itemId)).data.lastOp == etype;
+    }
+
+    function validHistory(c, eventId, d) {
+      return validHistoryCommon(c, d)
+        && (
+          d.type == 'purchase'
+            ? (d.keys().hasOnly(historyBaseKeys().concat(['quantityAdded', 'unitCost',
+                 'movementTotal', 'after']))
+               && d.keys().hasAll(historyBaseKeys().concat(['quantityAdded', 'unitCost',
+                    'movementTotal', 'after']))
+               && isNum(d.quantityAdded) && d.quantityAdded > 0
+               && validMoney(d.unitCost)
+               && validMoney(d.movementTotal)
+               && math.abs(d.movementTotal - (d.quantityAdded * d.unitCost)) <= 0.005
+               && d.after == d.quantityAdded
+               && can('create')
+               && eventId.matches('^[0-9]{8}T[0-9]{6}Z_[a-z0-9]{8}$')
+               && !exists(itemPath(c, d.itemId))
+               && existsAfter(itemPath(c, d.itemId))
+               && getAfter(itemPath(c, d.itemId)).data.lastEventId == eventId)
+          : d.type == 'restock'
+            ? (d.keys().hasOnly(historyBaseKeys().concat(['before', 'quantityAdded',
+                 'after', 'unitCost', 'movementTotal']))
+               && d.keys().hasAll(historyBaseKeys().concat(['before', 'quantityAdded',
+                    'after', 'unitCost', 'movementTotal']))
+               && isNum(d.before) && isNum(d.after) && isNum(d.quantityAdded)
+               && d.quantityAdded > 0
+               && validMoney(d.unitCost)
+               && validMoney(d.movementTotal)
+               && math.abs((d.after - d.before) - d.quantityAdded) < 0.000001
+               && math.abs(d.movementTotal - (d.quantityAdded * d.unitCost)) <= 0.005
+               && can('restock')
+               && eventId.matches('^[0-9]{8}T[0-9]{6}Z_[a-z0-9]{8}$')
+               && reverseCoupling(c, eventId, 'restock'))
+          : d.type == 'dispense'
+            ? (d.keys().hasOnly(historyBaseKeys().concat(['before', 'quantityDispensed', 'after']))
+               && d.keys().hasAll(historyBaseKeys().concat(['before', 'quantityDispensed', 'after']))
+               && isNum(d.before) && isNum(d.after) && isNum(d.quantityDispensed)
+               && d.quantityDispensed > 0
+               && math.abs((d.before - d.after) - d.quantityDispensed) < 0.000001
+               && can('dispense')
+               && eventId.matches('^[0-9]{8}T[0-9]{6}Z_[a-z0-9]{8}$')
+               && reverseCoupling(c, eventId, 'dispense'))
+          : d.type == 'edit'
+            ? (d.keys().hasOnly(historyBaseKeys().concat(['before', 'after', 'reason']))
+               && d.keys().hasAll(historyBaseKeys().concat(['before', 'after', 'reason']))
+               && d.before is map && d.after is map
+               && d.before.keys().hasOnly(['quantity', 'cost', 'minimumQuantity', 'unit'])
+               && d.before.keys().hasAll(['quantity', 'cost', 'minimumQuantity', 'unit'])
+               && d.after.keys().hasOnly(['quantity', 'cost', 'minimumQuantity', 'unit'])
+               && d.after.keys().hasAll(['quantity', 'cost', 'minimumQuantity', 'unit'])
+               && d.before != d.after
+               && isNonBlankStr(d.reason, 500)
+               && can('edit')
+               && eventId.matches('^[0-9]{8}T[0-9]{6}Z_[a-z0-9]{8}$')
+               && reverseCoupling(c, eventId, 'edit'))
+          : d.type == 'stocktake'
+            ? (d.keys().hasOnly(historyBaseKeys().concat(['before', 'after', 'delta',
+                 'reason', 'stocktakeSessionId']))
+               && d.keys().hasAll(historyBaseKeys().concat(['before', 'after', 'delta',
+                    'reason', 'stocktakeSessionId']))
+               && isNum(d.before) && isNum(d.after)
+               && d.after != d.before
+               && d.delta is number
+               && math.abs(d.delta - (d.after - d.before)) < 0.000001
+               && isNonBlankStr(d.reason, 500)
+               && isNonBlankStr(d.stocktakeSessionId, 80)
+               && can('adjust')
+               && eventId.matches('^[0-9]{8}T[0-9]{6}Z_[a-z0-9]{8}$')
+               && reverseCoupling(c, eventId, 'stocktake'))
+          : d.type == 'delete'
+            ? (d.keys().hasOnly(historyBaseKeys().concat(['deletedQuantity', 'unitCost',
+                 'reason', 'itemSnapshot']))
+               && d.keys().hasAll(historyBaseKeys().concat(['deletedQuantity', 'unitCost',
+                    'reason', 'itemSnapshot']))
+               && isNum(d.deletedQuantity)
+               && validMoney(d.unitCost)
+               && isNonBlankStr(d.reason, 500)
+               && d.itemSnapshot is map
+               && d.itemSnapshot.keys().hasOnly(['category', 'itemId', 'itemLabel', 'unit',
+                    'quantity', 'cost', 'reason'])
+               && d.itemSnapshot.keys().hasAll(['category', 'itemId', 'itemLabel', 'unit',
+                    'quantity', 'cost', 'reason'])
+               && d.itemSnapshot.category == c
+               && d.itemSnapshot.itemId == d.itemId
+               && isNonBlankStr(d.itemSnapshot.itemLabel, 400)
+               && validUnit(c, d.itemSnapshot.unit)
+               && isNum(d.itemSnapshot.quantity)
+               && validMoney(d.itemSnapshot.cost)
+               && isNonBlankStr(d.itemSnapshot.reason, 500)
+               && d.itemSnapshot.reason == d.reason
+               && can('delete')
+               && exists(itemPath(c, d.itemId))
+               && !existsAfter(itemPath(c, d.itemId))
+               && eventId == 'del_' + get(itemPath(c, d.itemId)).data.lastEventId)
+          : false
+        );
+    }
+
+    // ===== Users =====
+    match /users/{uid} {
+      allow get: if (request.auth != null && request.auth.uid == uid) || can('reports');
+      allow list: if can('reports');
+      allow create, update, delete: if false;
+    }
+
+    // ===== Items: /{category}/{itemId} =====
+    match /{category}/{itemId} {
+      allow get, list: if isCategory(category) && can('read');
+
+      allow create: if isCategory(category) && can('create')
+        && validItem(category, request.resource.data)
+        && request.resource.data.quantity > 0
+        && !('lastOp' in request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && createHasEvent(category, itemId, request.resource.data);
+
+      allow update: if isCategory(category)
+        && validItem(category, request.resource.data)
+        && validUpdate(category, itemId);
+
+      allow delete: if isCategory(category) && can('delete')
+        && deleteHasEvent(category, itemId);
+    }
+
+    // ===== History: write-once, reverse-coupled =====
+    match /inventoryHistory/{category}/events/{eventId} {
+      allow create: if validHistory(category, eventId, request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // ===== Collection-group read boundary =====
+    match /{path=**}/events/{eventId} {
+      allow get: if isCategory(resource.data.category)
+        && (can('reports') || (can('read') && resource.data.actorUid == request.auth.uid));
+      allow list: if can('reports')
+        || (can('read') && resource.data.actorUid == request.auth.uid);
+    }
+
+    // ===== Default deny =====
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -18,11 +18,10 @@
 - **Frontend Baseline:** English-only LTR UI (`lang="en"`, `dir="ltr"`), Tailwind `sm:` (`640px`) mobile/desktop breakpoint, and `react-router` `BrowserRouter` passing group names via `?group=` query params.
 
 ## 4. Role & Explicit Model Routing
-Switch models explicitly via the Model Picker at manual handoff/gate boundaries:
-- **Orchestrator (Main Session):** `Gemini 4 Carbon` — owns `PLAN.md`, delegates one atomic task at a time, enforces verification and review gates, and performs per-task Git commits.
-- **Implementer (`implementer`):** `Gemini 4 Neon` for routine tasks (scaffolding, models, tests, standard UI); `Gemini 4 Carbon` or `Sonnet 5.5` for complex rules, transactions, or sensitive `DESIGN.md` UI.
-- **Code Reviewer (`code-reviewer`):** `Sonnet 5.5` — independent cross-family diff and spec review.
-- **Security Auditor (`security-auditor`):** `Opus` (or external `GPT-6.2 Sol` on OpenCode at security gates).
+- **Orchestrator (Main Session):** `Gemini 4 Carbon` — owns `PLAN.md`, delegates tasks, enforces gates, performs per-task Git commits.
+- **Implementer (`implementer` -> OpenCode CLI):** delegates authoring via `opencode run -m opencode/deepseek-v4.1-flash-free --variant high` to `opencode/deepseek-v4.1-flash-free` (`DeepSeek V4.1 Flash Free`, `--variant high`), then verifies scope and runs verification commands.
+- **Code Reviewer (`code-reviewer`):** `Gemini 4 Carbon` (or `Sonnet 5.5` when switched manually at major gates).
+- **Security Auditor (`security-auditor`):** `Gemini 4 Carbon` (or `Opus` / `GPT-6.2 Sol` on OpenCode at security gates).
 
 ## 5. Strict Per-Task Execution & Commit Cycle (One Atomic Task at a Time)
 Execute strictly one task from `PLAN.md` end-to-end before touching the next:

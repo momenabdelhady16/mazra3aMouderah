@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { observeAuthState, signInWithUsername, signOutUser } from "../services/authService";
+import { observeAuthState, signInWithEmail, signOutUser } from "../services/authService";
 export function useAuthController() {
   const [user, setUser] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -25,7 +25,7 @@ export function useAuthController() {
     isAuthLoading,
     isSubmitting,
     error,
-    onUsernamePasswordSignIn: (username, password) => runAuthAction(() => signInWithUsername(username, password)),
+    onUsernamePasswordSignIn: (email, password) => runAuthAction(() => signInWithEmail(email, password)),
     onSignOut: signOutUser
   };
 }

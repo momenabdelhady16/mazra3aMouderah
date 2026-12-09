@@ -34,8 +34,6 @@ const authCopy = {
       "auth/invalid-email": "عنوان البريد الإلكتروني المرتبط بالحساب غير صالح. تواصل مع مسؤول النظام.",
       "auth/operation-not-allowed": "طريقة تسجيل الدخول غير مفعّلة لهذا الحساب. تواصل مع مسؤول النظام.",
       "auth/unauthorized-domain": "هذا الموقع غير معتمد لتسجيل الدخول. تواصل مع مسؤول النظام.",
-      "app/root-auth-email-not-configured": "حساب الدخول غير مُعدّ. تواصل مع مسؤول النظام.",
-      "app/unsupported-username": "اسم المستخدم غير معتمد. أدخل البريد الإلكتروني المرتبط بحساب مدير المزرعة.",
       generic: "تعذّر تسجيل الدخول. حاول مرة أخرى. إذا استمرت المشكلة، تواصل مع مسؤول النظام."
     }
   },
@@ -68,8 +66,6 @@ const authCopy = {
       "auth/invalid-email": "The email address for this account is invalid. Contact the system administrator.",
       "auth/operation-not-allowed": "Sign-in is not enabled for this account. Contact the system administrator.",
       "auth/unauthorized-domain": "This site is not authorized to sign in. Contact the system administrator.",
-      "app/root-auth-email-not-configured": "The sign-in account is not configured. Contact the system administrator.",
-      "app/unsupported-username": "That username is not supported. Enter the email address for the farm manager account.",
       generic: "We couldn't sign you in. Try again. If the problem continues, contact the system administrator."
     }
   }

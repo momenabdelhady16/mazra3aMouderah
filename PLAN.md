@@ -38,7 +38,7 @@
   - **Commit Message Template:** `feat(R1-P1-T2): wire env-based firebaseConfig and enforce emulator-only test guard`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P1-T3:** Clean up `authService.js` (remove `"root"` alias / `VITE_ROOT_AUTH_EMAIL` and add `sendPasswordReset`)
+- [x] **R1-P1-T3:** Clean up `authService.js` (remove `"root"` alias / `VITE_ROOT_AUTH_EMAIL` and add `sendPasswordReset`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/services/authService.js` (edit), `src/controllers/useAuthController.js` (edit transitional import until retired in Phase 4)
   - **Spec Reference:** `PROJECT_SPECS.md` §3.1, §9.1

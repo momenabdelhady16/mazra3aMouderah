@@ -47,7 +47,7 @@
   - **Commit Message Template:** `feat(R1-P1-T3): enforce email-only authService and add password reset`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P1-T4:** Author Firestore Enterprise dense index manifest (`firestore.indexes.json`) and bind in `firebase.json`
+- [x] **R1-P1-T4:** Author Firestore Enterprise dense index manifest (`firestore.indexes.json`) and bind in `firebase.json`
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `firestore.indexes.json` (create), `firebase.json` (edit to add `"indexes": "firestore.indexes.json"`)
   - **Spec Reference:** `PROJECT_SPECS.md` §4.1, §4.2

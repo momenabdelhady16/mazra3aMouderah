@@ -20,7 +20,7 @@
 
 ## Phase 1 — Foundation, Config & Security Contracts
 
-- [ ] **R1-P1-T1:** Configure dependencies (`react-router`, `@firebase/rules-unit-testing`), emulator test scripts, `firebase.json` emulators, `.gitignore`, and `.env.example`
+- [x] **R1-P1-T1:** Configure dependencies (`react-router`, `@firebase/rules-unit-testing`), emulator test scripts, `firebase.json` emulators, `.gitignore`, and `.env.example`
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `package.json` (edit), `package-lock.json` (edit), `firebase.json` (edit), `.gitignore` (edit), `.env.example` (edit)
   - **Spec Reference:** `PROJECT_SPECS.md` §1.1, §4.1, §9.2

@@ -12,7 +12,7 @@ firestore-debug.log
 # Local secrets & rules with hardcoded UID (until migrated to roles/claims)
 .env
 .env.*
-firestore.rules
+!.env.example
 *serviceAccount*.json
 *adminsdk*.json
 

@@ -133,7 +133,7 @@
   - **Commit Message Template:** `test(R1-P3-T2): add adversarial Firestore Emulator security rules test suite`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P3-T3:** Author Auth + Firestore Emulator integration suite for R1 commands, concurrency conflicts, and indexed queries (`tests/integration/`)
+- [x] **R1-P3-T3:** Author Auth + Firestore Emulator integration suite for R1 commands, concurrency conflicts, and indexed queries (`tests/integration/`)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `tests/helpers/test-client.js` (edit if seeding helpers needed), `tests/integration/inventory-commands.test.js` (create), `tests/integration/inventory-queries.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §5.3 (#1–#5), §6.2, §6.3, §9.3 (#2)

@@ -116,9 +116,10 @@ export async function getGroupItems({
   const constraints = [
     where("groupKey", "==", groupKey),
     stockFilter === "outOfStock" ? where("quantity", "==", 0) : where("quantity", ">", 0),
-    orderBy("sortKey", "asc"),
-    orderBy(documentId(), "asc")
+    orderBy("sortKey", "asc")
   ];
+  if (stockFilter === "available") constraints.push(orderBy("quantity", "asc"));
+  constraints.push(orderBy(documentId(), "asc"));
   if (cursor) constraints.push(startAfter(cursor));
   constraints.push(limit(pageSize));
 

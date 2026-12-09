@@ -228,7 +228,7 @@
 
 ## Phase 6 — Reports, Print/PDF Export & Pre-Launch Gate
 
-- [ ] **R2-P6-T1:** Implement `Africa/Cairo` DST-safe date boundaries, `collectionGroup('events')` report queries, `Pipeline aggregate` Spend KPIs & tests
+- [x] **R2-P6-T1 (`9c828cd`):** Implement `Africa/Cairo` DST-safe date boundaries, `collectionGroup('events')` report queries, `Pipeline aggregate` Spend KPIs & tests
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: Hydrogen High (Antigravity — production code only; tests, verification, review & git handled by Orchestrator)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/models/reportDateRange.js` (create), `src/services/inventoryQueries.js` (edit), `tests/unit/report-date-range.test.js` (create), `tests/integration/reports-queries.test.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §4.2 (#30–#37), §7.1–§7.3, §9.3

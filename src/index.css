@@ -60,12 +60,19 @@
   }
 
   body {
-    @apply min-w-[320px] min-h-screen m-0 bg-page text-[15px] leading-[1.55];
+    @apply min-w-[320px] min-h-screen m-0 bg-page text-[14px] leading-[1.55];
+  }
+
+  @media (min-width: 640px) {
+    body {
+      @apply text-[15px];
+    }
   }
 
   button,
   input,
-  select {
+  select,
+  textarea {
     @apply font-[inherit];
   }
 
@@ -74,7 +81,7 @@
   }
 
   button:disabled {
-    @apply cursor-wait;
+    @apply cursor-not-allowed;
   }
 
   ::selection {
@@ -85,19 +92,19 @@
     @apply outline-[3px] outline-[#4e8064] outline-offset-[3px];
   }
 
-  input::placeholder {
+  input::placeholder,
+  textarea::placeholder {
     @apply text-[#6e7d71] opacity-100;
   }
 
   input,
-  select {
+  select,
+  textarea {
     @apply accent-[#4e8064];
   }
 
-  @media (max-width: 700px) {
-    body {
-      @apply text-[14px];
-    }
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
   }
 
   @media (prefers-reduced-motion: reduce) {

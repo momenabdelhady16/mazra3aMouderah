@@ -90,7 +90,7 @@
   - **Commit Message Template:** `feat(R1-P2-T2): implement R1/R2 immutable history event builder and event ID generators`
   - **Stop-on-Error Rule:** Halt immediately on any failure/rejection, mark `[!]` with exact failed step, emit 5-field Error Report, and resume from exact failed step after user resolution.
 
-- [ ] **R1-P2-T3:** Create `userService.js` and `inventoryQueries.js` (server counts, unfiltered group Pipeline, alphabetical pagination, 3-scope search & history queries)
+- [x] **R1-P2-T3:** Create `userService.js` and `inventoryQueries.js` (server counts, unfiltered group Pipeline, alphabetical pagination, 3-scope search & history queries)
   - **Models & Agents:** `Orchestrator: Gemini 4 Carbon` | `Implementer: implementer -> opencode/deepseek-v4.1-flash-free --variant high (via opencode run)` | `Gate: code-reviewer (Gemini 4 Carbon; optional Sonnet 5.5 at major gates) + security-auditor (Gemini 4 Carbon; optional Opus / GPT-6.2 Sol on OpenCode at security gates)`
   - **Target Files:** `src/services/userService.js` (create), `src/services/inventoryQueries.js` (create)
   - **Spec Reference:** `PROJECT_SPECS.md` §2.4, §3.2, §4.2, §6.2, §6.3, §9.1

@@ -19,3 +19,14 @@ firestore-debug.log
 # Local archive of superseded specs, temporary audits, and session dumps
 _archive/
 
+
+# Backups and archives
+*.bak
+*.7z
+project.txt
+
+# Third-party agent skills (restorable from skills-lock.json)
+.agents/skills/
+
+# Local tool config
+.impeccable/config.local.json
